@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Wrapped Slide Directions</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;600;800&family=IBM+Plex+Mono:wght@500;700&family=Archivo:wght@600;800;900&family=Caveat:wght@600;700&family=Danfo&family=Tac+One&family=Anton&display=swap" rel="stylesheet">
+<style>
+/* VOICE playful occasion: round 3 of slide looks for a WhatsApp Wrapped
+   IDEA a designer's pitch wall: each direction is a row of real 9:16 Status slides
+   PICTURE the slides themselves; Postcards draws a warm sunset, Evidence a manila case folder, Danfo the side of a Lagos bus
+   COLOUR page plain ink-on-white; one warm family: apricot, coral, lagoon teal, cocoa; manila for evidence; danfo yellow for option 3
+   TYPE DM Sans for the page; Archivo + Caveat for postcards and evidence; Danfo and Tac One (Nigerian typefaces) for option 3
+   LAYOUT one band per direction: name and pitch, three slides across; phones scroll sideways */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#111014);--ink:light-dark(#17151a,#f3f1f5);--muted:light-dark(#5c5862,#b5b0bb);--line:light-dark(#e6e3ea,#2a2730)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "DM Sans",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+header h1{font-size:clamp(32px,5vw,48px);line-height:1.05;letter-spacing:-.02em;margin:0 0 10px;text-wrap:balance}
+header p{margin:0;max-width:62ch;color:var(--muted)}
+.dir{border-top:1px solid var(--line)}
+.dir h2{font-size:28px;line-height:1.1;margin:0 0 6px;letter-spacing:-.01em}
+.pitch{margin:0 0 22px;max-width:70ch;color:var(--muted)}
+.pitch b{color:var(--ink)}
+.row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(14px,2.4vw,32px);max-width:960px}
+@media(max-width:700px){.row{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:14px;padding-bottom:10px}.row .slide{flex:0 0 72%;scroll-snap-align:start}}
+.slide{aspect-ratio:9/16;border-radius:22px;overflow:hidden;position:relative;container-type:inline-size}
+.cap{font-size:14px;color:var(--muted);margin-top:10px;max-width:70ch}
+.note{font-size:13px;color:var(--muted)}
+.tag{position:absolute;left:0;right:0;bottom:3.5cqw;text-align:center;font-size:3.6cqw;opacity:.9}
+
+/* ---------- Evidence 3.0 (calmer, same family as postcards) ---------- */
+.e{background:#e7c993;color:#3a2218;font-family:Archivo,sans-serif}
+.e .folder{position:absolute;left:6cqw;right:6cqw;top:12cqw;bottom:15cqw;background:#fff8ee;border-radius:1.6cqw;padding:6cqw;display:flex;flex-direction:column;box-shadow:0 1.6cqw 0 #c9a46a}
+.e .folder::before{content:"";position:absolute;left:4cqw;top:-5cqw;width:34cqw;height:6cqw;background:#fff8ee;border-radius:1.6cqw 1.6cqw 0 0}
+.e .lbl{font:700 3.4cqw "IBM Plex Mono",monospace;color:#8a6a55;margin:0}
+.e .ttl{font:900 8.5cqw/1 Archivo,sans-serif;letter-spacing:-.02em;margin:1cqw 0 0}
+.e .huge{font:900 32cqw/.85 Archivo,sans-serif;letter-spacing:-.05em;margin:5cqw 0 1cqw}
+.e .txt{font-size:4.4cqw;line-height:1.35;margin:0}
+.e .hl{background:linear-gradient(transparent 20%,#ffc98a 20%,#ffc98a 90%,transparent 90%);padding:0 .8cqw}
+.e .q{display:flex;justify-content:space-between;align-items:center;gap:2cqw;border-top:.35cqw solid #ead9c2;padding:3cqw 0;font:800 4.4cqw Archivo,sans-serif}
+.e .q:first-of-type{margin-top:auto}
+.e .box{display:flex;gap:1.6cqw;font:700 3.6cqw "IBM Plex Mono",monospace}
+.e .box span{border:.4cqw solid #3a2218;border-radius:1cqw;padding:.2cqw 1.6cqw}
+.e .chip{font:800 3.6cqw Archivo,sans-serif;background:#3a2218;color:#fff8ee;padding:.6cqw 2cqw;border-radius:5cqw;white-space:nowrap}
+.e .stamp{position:absolute;right:9cqw;font:900 6.4cqw Archivo,sans-serif;color:#1f8a8a;border:.7cqw solid #1f8a8a;border-radius:1.4cqw;padding:.4cqw 2.4cqw;transform:rotate(-10deg);letter-spacing:.02em}
+.e .tag{color:#3a2218}
+
+/* ---------- Evidence 2.0 (kept, as round 3) ---------- */
+.v2{background:#d7362b;color:#1b1311;font-family:"IBM Plex Mono",monospace}
+.v2 .paper{position:absolute;left:7cqw;right:7cqw;top:10cqw;bottom:15cqw;background:#fffdf7;padding:6cqw 5.5cqw 5cqw;transform:rotate(-1deg);display:flex;flex-direction:column;box-shadow:1.6cqw 1.6cqw 0 #8f1d16}
+.v2 .paper::before{content:"";position:absolute;left:0;right:0;top:-2cqw;height:4cqw;background:radial-gradient(circle at 2cqw 2cqw,#d7362b 1.1cqw,transparent 1.2cqw) 0 0/4cqw 4cqw repeat-x}
+.v2 .hd{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:.7cqw solid #1b1311;padding-bottom:1.6cqw}
+.v2 .hd b{font:400 8.4cqw/1 Anton,sans-serif;letter-spacing:.02em}
+.v2 .hd small{font:700 3.2cqw "IBM Plex Mono",monospace;text-align:right;line-height:1.25}
+.v2 .who{font:400 12cqw/.95 Anton,sans-serif;margin:4cqw 0 1cqw;letter-spacing:.01em}
+.v2 .mk{background:linear-gradient(transparent 18%,#c8ff2e 18%,#c8ff2e 88%,transparent 88%);padding:0 .8cqw}
+.v2 .leg{border-bottom:.35cqw dashed #1b1311;padding:2.2cqw 0;font-size:3.9cqw;line-height:1.3;display:flex;justify-content:space-between;align-items:center;gap:2cqw}
+.v2 .leg i{font-style:normal;font-size:3cqw;color:#6b5f5a;display:block}
+.v2 .box{display:inline-flex;gap:1.6cqw;font-size:3.4cqw;white-space:nowrap}
+.v2 .box span::before{content:"";display:inline-block;width:3cqw;height:3cqw;border:.4cqw solid #1b1311;margin-right:.8cqw;vertical-align:-.4cqw}
+.v2 .chip{font:400 4.2cqw Anton,sans-serif;padding:.4cqw 1.8cqw;white-space:nowrap;letter-spacing:.03em}
+.v2 .g{background:#1b1311;color:#fffdf7}
+.v2 .ng{border:.4cqw solid #1b1311}
+.v2 .huge{font:400 30cqw/.85 Anton,sans-serif;margin:3cqw 0 0}
+.v2 .barcode{height:9cqw;margin-top:auto;background:repeating-linear-gradient(90deg,#1b1311 0 .5cqw,transparent .5cqw 1.2cqw,#1b1311 1.2cqw 2.4cqw,transparent 2.4cqw 2.9cqw,#1b1311 2.9cqw 3.3cqw,transparent 3.3cqw 4.4cqw)}
+.v2 .serial{font-size:2.8cqw;letter-spacing:.2em;margin-top:1cqw}
+.v2 .stamp{position:absolute;font:400 8.5cqw Anton,sans-serif;color:#d7362b;border:.8cqw solid #d7362b;padding:0 2.6cqw;border-radius:1.6cqw;transform:rotate(-13deg);opacity:.9;background:#fffdf7cc}
+.v2 .clip{position:absolute;right:13cqw;top:5cqw;width:9cqw}
+.v2 .tag{color:#fffdf7}
+
+/* ---------- Evidence 2.1 (2.0's energy, not red, less busy) ---------- */
+.v21{--g:#1f8a8a;--sh:#125f60;--st:#e0563b;--hl:#c8ff2e;--tg:#fffdf7;background:var(--g);color:#1b1311;font-family:"IBM Plex Mono",monospace}
+.v21.cocoa{--g:#3a2218;--sh:#1c0f09;--st:#1f8a8a}
+.v21.apricot{--g:#ffa55c;--sh:#cf6f2f;--st:#1f8a8a;--tg:#1b1311}
+.v21 .paper{position:absolute;left:7cqw;right:7cqw;top:10cqw;bottom:15cqw;background:#fffdf7;padding:6cqw 5.5cqw 5cqw;transform:rotate(-1deg);display:flex;flex-direction:column;box-shadow:1.6cqw 1.6cqw 0 var(--sh)}
+.v21 .hd{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:.7cqw solid #1b1311;padding-bottom:1.6cqw}
+.v21 .hd b{font:400 8.4cqw/1 Anton,sans-serif;letter-spacing:.02em}
+.v21 .hd small{font:700 3.2cqw "IBM Plex Mono",monospace;text-align:right;line-height:1.25}
+.v21 .who{font:400 13cqw/.95 Anton,sans-serif;margin:5cqw 0 2cqw;letter-spacing:.01em}
+.v21 .mk{background:linear-gradient(transparent 18%,var(--hl) 18%,var(--hl) 88%,transparent 88%);padding:0 .8cqw}
+.v21 .leg{border-bottom:.35cqw dashed #1b1311;padding:2.6cqw 0;font-size:4.2cqw;line-height:1.3;display:flex;justify-content:space-between;align-items:center;gap:2cqw}
+.v21 .box{display:inline-flex;gap:1.6cqw;font-size:3.6cqw;white-space:nowrap}
+.v21 .box span::before{content:"";display:inline-block;width:3.2cqw;height:3.2cqw;border:.4cqw solid #1b1311;margin-right:.8cqw;vertical-align:-.4cqw}
+.v21 .chip{font:400 4.4cqw Anton,sans-serif;padding:.4cqw 2cqw;white-space:nowrap;letter-spacing:.03em}
+.v21 .g{background:#1b1311;color:#fffdf7}
+.v21 .ng{border:.4cqw solid #1b1311}
+.v21 .huge{font:400 34cqw/.85 Anton,sans-serif;margin:4cqw 0 1cqw}
+.v21 .txt{margin:0 0 3cqw;font-size:4.4cqw;line-height:1.35}
+.v21 .barcode{height:8cqw;margin-top:auto;background:repeating-linear-gradient(90deg,#1b1311 0 .5cqw,transparent .5cqw 1.2cqw,#1b1311 1.2cqw 2.4cqw,transparent 2.4cqw 2.9cqw,#1b1311 2.9cqw 3.3cqw,transparent 3.3cqw 4.4cqw)}
+.v21 .stamp{position:absolute;font:400 8.5cqw Anton,sans-serif;color:var(--st);border:.8cqw solid var(--st);padding:0 2.6cqw;border-radius:1.6cqw;transform:rotate(-13deg);background:#fffdf7d9}
+.v21 .tag{color:var(--tg)}
+.swatch{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(14px,2.4vw,32px);max-width:960px}
+.swatch p{font-size:14px;color:var(--muted);margin:8px 0 0}
+details.aside{margin-top:8px}
+details.aside summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+
+/* ---------- Option 3: Next Stop (Lagos danfo) ---------- */
+.d{background:#f7c21b;color:#161311;font-family:Archivo,sans-serif}
+.d .stripe{position:absolute;left:0;right:0;height:3cqw;background:#161311}
+.d .win{position:absolute;left:0;right:0;top:0;height:30cqw;background:#161311;display:grid;grid-template-columns:repeat(3,1fr);gap:2.4cqw;padding:5cqw 5cqw 4cqw}
+.d .win span{background:linear-gradient(160deg,#7fc6c8,#2f7f86);border-radius:2cqw}
+.d .route{position:absolute;left:7cqw;right:7cqw;top:36cqw;background:#161311;color:#f7c21b;border-radius:1.6cqw;padding:2.4cqw 3.4cqw;display:flex;justify-content:space-between;align-items:center;font:400 5cqw "Tac One",sans-serif;letter-spacing:.02em}
+.d .route b{font-weight:400;color:#fff}
+.d .paint{position:absolute;left:7cqw;right:7cqw;top:56cqw}
+.d .big{font:400 17cqw/.9 Danfo,serif;margin:0;color:#161311}
+.d .num{font:400 38cqw/.8 Danfo,serif;margin:0}
+.d .say{font:400 6cqw/1.15 "Tac One",sans-serif;margin:3cqw 0 0;letter-spacing:.01em}
+.d .sticker{display:inline-block;background:#fff;border:.6cqw solid #161311;border-radius:2cqw;padding:1.4cqw 3cqw;font:800 4.2cqw Archivo,sans-serif;transform:rotate(-3deg);margin-top:4cqw}
+.d .sticker.r{background:#e0563b;color:#fff}
+.d .wheel{position:absolute;bottom:13cqw;width:20cqw;height:20cqw;border-radius:50%;background:#161311;border:3.4cqw solid #3b3330}
+.d .tag{color:#161311}
+
+/* ---------- Postcards ---------- */
+.p{background:#ffb26b;color:#3a2218;font-family:Archivo,sans-serif}
+.p .front{position:absolute;inset:0}
+.p .front svg{position:absolute;inset:0;width:100%;height:100%}
+.p .hello{position:absolute;left:7cqw;right:7cqw;top:9cqw;color:#3a2218}
+.p .hello small{font:800 4.2cqw Archivo,sans-serif;display:block}
+.p .hello b{display:block;font:900 15cqw/.9 Archivo,sans-serif;letter-spacing:-.03em;margin-top:1.5cqw}
+.p .hello em{font:700 9cqw/1 Caveat,cursive;font-style:normal;display:block;margin-top:2cqw}
+.p .card{position:absolute;left:6cqw;right:6cqw;top:12cqw;bottom:16cqw;background:#fff4e6;border-radius:2cqw;padding:5cqw;box-shadow:0 2cqw 0 #e07a4f;display:grid;grid-template-columns:1fr .78fr;gap:4cqw}
+.p .card::after{content:"";position:absolute;top:8cqw;bottom:8cqw;left:57%;border-left:.35cqw solid #e2c7ad}
+.p .msg{font:700 6.2cqw/1.15 Caveat,cursive;padding-top:2cqw}
+.p .side{display:flex;flex-direction:column;gap:3cqw;align-items:stretch}
+.p .stamp{align-self:end;width:24cqw;aspect-ratio:4/5;background:#1f8a8a;color:#fff4e6;padding:1.8cqw;outline:.8cqw dotted #fff4e6;outline-offset:-.4cqw;display:flex;flex-direction:column;justify-content:space-between}
+.p .stamp b{font:900 10cqw/.9 Archivo,sans-serif;letter-spacing:-.03em}
+.p .stamp small{font:800 2.8cqw Archivo,sans-serif}
+.p .post{width:26cqw;aspect-ratio:1;border:.6cqw solid #3a221899;border-radius:50%;display:grid;place-items:center;text-align:center;font:800 2.8cqw/1.2 Archivo,sans-serif;color:#3a2218aa;transform:rotate(-12deg);margin-top:-6cqw}
+.p .addr{border-bottom:.35cqw solid #e2c7ad;height:6cqw;font:700 4.4cqw Caveat,cursive}
+.p .facts{grid-column:1/-1;display:flex;justify-content:space-between;gap:2cqw;border-top:.35cqw solid #e2c7ad;padding-top:3cqw;align-self:end;font:800 3.6cqw Archivo,sans-serif}
+.p .facts b{display:block;font-size:6.6cqw;font-weight:900}
+.p .list{margin:3cqw 0 0;padding:0;list-style:none;font:700 6cqw/1.2 Caveat,cursive}
+.p .list li{display:flex;gap:2cqw;align-items:baseline}
+.p .list li::before{content:"✓";font-family:Archivo,sans-serif;font-weight:900;font-size:4cqw;color:#1f8a8a}
+.p .tag{color:#3a2218}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+<h1>Pick the look of our Wrapped</h1>
+<p>Round 5. Postcards for the sweet slides. Evidence 2.1 keeps 2.0's energy in new colours with less going on. Evidence 2.0 stays for comparison; 3.0 and Next Stop are set aside at the bottom.</p>
+</div></header>
+
+<section class="band dir"><div class="wrap">
+<h2>1 · Postcards: the sweet slides</h2>
+<p class="pitch"><b>Your favourite, unchanged.</b> Your year as a stack of postcards: a golden-hour cover, each stat written as a postcard home (handwriting, stamp, postmark), and 2027 as a <b>postcard from the future</b>, a hopeful prediction instead of a doom forecast. Apricot, coral, lagoon teal, cocoa.</p>
+<div class="row">
+  <div class="slide p"><div class="front">
+    <svg viewBox="0 0 270 480" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+      <defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd59a"/><stop offset="1" stop-color="#ff8a5c"/></linearGradient><linearGradient id="sea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a9d9d"/><stop offset="1" stop-color="#156b6e"/></linearGradient></defs>
+      <rect width="270" height="480" fill="url(#sky)"/>
+      <circle cx="135" cy="318" r="58" fill="#fff1d6"/>
+      <g fill="#c8553d" opacity=".55"><rect x="18" y="262" width="22" height="70"/><rect x="44" y="240" width="16" height="92"/><rect x="200" y="250" width="26" height="82"/><rect x="230" y="270" width="18" height="62"/></g>
+      <g fill="#8a3324"><rect x="0" y="292" width="30" height="40"/><rect x="60" y="282" width="20" height="50"/><rect x="176" y="276" width="24" height="56"/><rect x="250" y="288" width="20" height="44"/></g>
+      <rect y="330" width="270" height="150" fill="url(#sea)"/>
+      <g fill="#fff1d6" opacity=".7"><rect x="100" y="344" width="70" height="3" rx="1.5"/><rect x="112" y="360" width="46" height="3" rx="1.5"/><rect x="122" y="376" width="26" height="3" rx="1.5"/></g>
+      <path d="M222 480c-4-60 2-110 14-150" stroke="#3a2218" stroke-width="6" fill="none"/>
+      <g fill="#3a2218"><path d="M236 330c-22-4-40 4-52 18 18-6 34-8 52-18z"/><path d="M236 330c14-16 34-20 50-14-20 2-34 8-50 14z"/><path d="M236 330c-6-20-22-32-40-34 14 10 26 20 40 34z"/><path d="M236 330c20-4 34 4 42 18-14-8-26-12-42-18z"/></g>
+      <path d="M40 410h60l-6 10H48z" fill="#3a2218"/><path d="M70 410V380l22 26z" fill="#fff4e6"/>
+    </svg>
+    <div class="hello"><small>Greetings from</small><b>2026</b><em>Tolu &amp; Dami</em></div>
+  </div><span class="tag" style="color:#fff4e6">send your chat to Wrapped 🎁</span></div>
+  <div class="slide p" style="background:#ff8a5c"><div class="card">
+    <p class="msg">Dear Dami,<br>I called you 140 times this year and you let every one ring.<br>Still, I'd call again.<br>— Tolu</p>
+    <div class="side"><div class="stamp"><small>CALLS IGNORED</small><b>140</b></div><div class="post">LAGOS<br>2026<br>RING RING</div><div class="addr">To: Dami</div><div class="addr">Somewhere, phone on silent</div></div>
+    <div class="facts"><span><b>540</b>calls</span><span><b>45.6 h</b>on the line</span><span><b>46</b>by Tolu</span></div>
+  </div><span class="tag">send your chat to Wrapped 🎁</span></div>
+  <div class="slide p" style="background:#2a9d9d"><div class="card">
+    <div style="grid-column:1/-1"><small style="font:800 3.8cqw Archivo,sans-serif">Postcard from the future</small><p style="margin:1cqw 0 0;font:900 11cqw/.95 Archivo,sans-serif;letter-spacing:-.03em">See you in 2027</p>
+    <ul class="list"><li>More midnight talks (you did 42 at 12am)</li><li>Tolu keeps double-texting</li><li>Dami picks up. Maybe.</li></ul></div>
+    <div class="facts"><span><b>167</b>days talked</span><span><b>33</b>day streak</span><span><b>2 min</b>replies</span></div>
+  </div><span class="tag" style="color:#fff4e6">send your chat to Wrapped 🎁</span></div>
+</div>
+<p class="cap">Warm, hopeful and gender-neutral; works for partners, friends, family and groups. Predictions stay sweet: no doom, no fortune telling.</p>
+</div></section>
+
+<section class="band dir"><div class="wrap">
+<h2>2.1 · Evidence, new colours and calmer</h2>
+<p class="pitch"><b>Evidence 2.0's energy, fixed the way you asked.</b> Not red any more: lagoon teal (from the postcards), with a coral stamp and the lime highlighter. Less going on: no paper clip, no punched edge, no serial numbers. Bigger number, one sentence, verdict chips kept.</p>
+<div class="row">
+  <div class="slide v21 "><div class="paper">
+      <div class="hd"><b>CASE FILE</b><small>NO. 2026-TD<br>5,163 MSGS</small></div>
+      <p class="who">Tolu <span class="mk">×</span> Dami</p>
+      <div class="leg"><span>Who texts more?</span><span class="box"><span>T</span><span>D</span></span></div>
+      <div class="leg"><span>Who ignores calls?</span><span class="box"><span>T</span><span>D</span></span></div>
+      <div class="leg"><span>Who says sorry first?</span><span class="box"><span>T</span><span>D</span></span></div>
+      <div class="barcode"></div>
+    </div><span class="stamp" style="right:6cqw;top:30%">OPEN</span><span class="tag">send your chat to Wrapped 🎁</span></div>
+  <div class="slide v21"><div class="paper">
+      <div class="hd"><b>EXHIBIT A</b><small>CALLS</small></div>
+      <p class="huge">140</p>
+      <p class="txt">calls <span class="mk">Dami let ring out</span>. Tolu ignored 46.</p>
+      <div class="leg"><span>Ignored the most calls</span><span class="chip g">DAMI</span></div>
+      <div class="leg"><span>Called back anyway</span><span class="chip g">TOLU</span></div>
+    </div><span class="stamp" style="right:6cqw;top:24%">GUILTY</span><span class="tag">send your chat to Wrapped 🎁</span></div>
+  <div class="slide v21"><div class="paper">
+      <div class="hd"><b>VERDICT</b><small>FOR 2027</small></div>
+      <div class="leg" style="margin-top:3cqw"><span>Talks past midnight</span><span class="chip g">CERTAIN</span></div>
+      <div class="leg"><span>Tolu double-texts</span><span class="chip g">CERTAIN</span></div>
+      <div class="leg"><span>Dami answers every call</span><span class="chip ng">UNLIKELY</span></div>
+      <p class="txt" style="margin-top:5cqw">Sentence: <span class="mk">one more year together</span>. No appeal.</p>
+    </div><span class="stamp" style="right:6cqw;bottom:26%">CASE CLOSED</span><span class="tag">send your chat to Wrapped 🎁</span></div>
+</div>
+<h2 style="font-size:20px;margin:34px 0 12px">Same design, other colours</h2>
+<div class="swatch">
+  <div><div class="slide v21 "><div class="paper">
+      <div class="hd"><b>CASE FILE</b><small>NO. 2026-TD<br>5,163 MSGS</small></div>
+      <p class="who">Tolu <span class="mk">×</span> Dami</p>
+      <div class="leg"><span>Who texts more?</span><span class="box"><span>T</span><span>D</span></span></div>
+      <div class="leg"><span>Who ignores calls?</span><span class="box"><span>T</span><span>D</span></span></div>
+      <div class="leg"><span>Who says sorry first?</span><span class="box"><span>T</span><span>D</span></span></div>
+      <div class="barcode"></div>
+    </div><span class="stamp" style="right:6cqw;top:30%">OPEN</span><span class="tag">send your chat to Wrapped 🎁</span></div><p>Lagoon teal + coral stamp</p></div>
+  <div><div class="slide v21 cocoa"><div class="paper">
+      <div class="hd"><b>CASE FILE</b><small>NO. 2026-TD<br>5,163 MSGS</small></div>
+      <p class="who">Tolu <span class="mk">×</span> Dami</p>
+      <div class="leg"><span>Who texts more?</span><span class="box"><span>T</span><span>D</span></span></div>
+      <div class="leg"><span>Who ignores calls?</span><span class="box"><span>T</span><span>D</span></span></div>
+      <div class="leg"><span>Who says sorry first?</span><span class="box"><span>T</span><span>D</span></span></div>
+      <div class="barcode"></div>
+    </div><span class="stamp" style="right:6cqw;top:30%">OPEN</span><span class="tag">send your chat to Wrapped 🎁</span></div><p>Cocoa brown + teal stamp</p></div>
+  <div><div class="slide v21 apricot"><div class="paper">
+      <div class="hd"><b>CASE FILE</b><small>NO. 2026-TD<br>5,163 MSGS</small></div>
+      <p class="who">Tolu <span class="mk">×</span> Dami</p>
+      <div class="leg"><span>Who texts more?</span><span class="box"><span>T</span><span>D</span></span></div>
+      <div class="leg"><span>Who ignores calls?</span><span class="box"><span>T</span><span>D</span></span></div>
+      <div class="leg"><span>Who says sorry first?</span><span class="box"><span>T</span><span>D</span></span></div>
+      <div class="barcode"></div>
+    </div><span class="stamp" style="right:6cqw;top:30%">OPEN</span><span class="tag">send your chat to Wrapped 🎁</span></div><p>Apricot + teal stamp</p></div>
+</div>
+<p class="cap">All three sit happily next to the postcards. Pick one colour, or use a different one per exhibit.</p>
+</div></section>
+
+<section class="band dir"><div class="wrap">
+<h2>2b · Evidence 2.0: the exposing slides, bold version</h2>
+<p class="pitch"><b>Kept, exactly as round 3.</b> Red ground, receipt paper, guess boxes, verdict chips, lime highlighter, barcode and paper clip. Louder and busier than 3.0; useful to compare, or to borrow parts from.</p>
+<div class="row">
+  <div class="slide v2">
+    <svg class="clip" viewBox="0 0 30 70" aria-hidden="true"><path d="M8 60V14a7 7 0 0 1 14 0v40a4 4 0 0 1-8 0V20" fill="none" stroke="#c9c9c9" stroke-width="3.2" stroke-linecap="round"/></svg>
+    <div class="paper">
+      <div class="hd"><b>CASE FILE</b><small>NO. 2026-TD<br>5,163 MSGS</small></div>
+      <p class="who">Tolu <span class="mk">×</span> Dami</p>
+      <div class="leg"><span><i>Q1</i>Who texts more?</span><span class="box"><span>T</span><span>D</span></span></div>
+      <div class="leg"><span><i>Q2</i>Who ignores calls?</span><span class="box"><span>T</span><span>D</span></span></div>
+      <div class="leg"><span><i>Q3</i>Who says sorry first?</span><span class="box"><span>T</span><span>D</span></span></div>
+      <div class="barcode"></div><div class="serial">0 2026 1207 5163 0540</div>
+    </div>
+    <span class="stamp" style="right:6cqw;top:30%">OPEN</span>
+  <span class="tag">send your chat to Wrapped 🎁</span></div>
+  <div class="slide v2">
+    <div class="paper">
+      <div class="hd"><b>EXHIBIT C</b><small>VANISHED<br>MESSAGES</small></div>
+      <p class="huge">132</p>
+      <p style="margin:0 0 2cqw;font-size:4cqw;line-height:1.35">times disappearing messages were <span class="mk">switched on or off</span></p>
+      <div class="leg"><span><i>CHARGE</i>Deleted 9 messages</span><span class="chip g">TOLU</span></div>
+      <div class="leg"><span><i>CHARGE</i>Edited 34 after sending</span><span class="chip g">BOTH</span></div>
+      <div class="leg"><span><i>CHARGE</i>Never deleted anything</span><span class="chip ng">NOT GUILTY</span></div>
+      <div class="barcode"></div><div class="serial">EXHIBIT C · 0132 · 0009 · 0034</div>
+    </div>
+    <span class="stamp" style="right:5cqw;top:22%">HIDING?</span>
+  <span class="tag">send your chat to Wrapped 🎁</span></div>
+  <div class="slide v2">
+    <div class="paper">
+      <div class="hd"><b>VERDICT</b><small>PREDICTIONS<br>FOR 2027</small></div>
+      <div class="leg" style="margin-top:3cqw"><span><i>Based on 42 msgs at 12am</i>Talks past midnight</span><span class="chip g">CERTAIN</span></div>
+      <div class="leg"><span><i>Based on 135 double texts</i>Tolu double-texts</span><span class="chip g">CERTAIN</span></div>
+      <div class="leg"><span><i>Based on 140 ignored calls</i>Dami answers every call</span><span class="chip ng">UNLIKELY</span></div>
+      <p style="margin:4cqw 0 0;font-size:4.2cqw;line-height:1.4">Sentence: <span class="mk">one more year together</span>. No appeal.</p>
+      <div class="barcode"></div><div class="serial">CASE CLOSED · SIGNED: THE CHAT</div>
+    </div>
+    <span class="stamp" style="right:6cqw;bottom:30%">CASE CLOSED</span>
+  <span class="tag">send your chat to Wrapped 🎁</span></div>
+</div>
+<p class="cap">Round 3 version, unchanged.</p>
+</div></section>
+
+<section class="band dir"><div class="wrap">
+<details class="aside"><summary>Set aside: Evidence 3.0 (too dull) and Next Stop (hard to read)</summary>
+<div>
+<h2>2 · Evidence 3.0: the exposing slides</h2>
+<p class="pitch"><b>Calmer, and in the same family as the postcards.</b> No more red: a manila case folder on warm sand, cocoa ink, an apricot highlighter and a teal stamp. One big number, one sentence and one verdict per slide, nothing else.</p>
+<div class="row">
+  <div class="slide e"><div class="folder">
+    <p class="lbl">Case file 2026</p><p class="ttl">Tolu × Dami</p>
+    <p class="txt" style="margin-top:4cqw">Before you look at the evidence, make your guesses.</p>
+    <div class="q">Who texts more?<span class="box"><span>T</span><span>D</span></span></div>
+    <div class="q">Who ignores calls?<span class="box"><span>T</span><span>D</span></span></div>
+    <div class="q">Who says sorry first?<span class="box"><span>T</span><span>D</span></span></div>
+  </div><span class="stamp" style="top:16cqw">OPEN</span><span class="tag">send your chat to Wrapped 🎁</span></div>
+  <div class="slide e"><div class="folder">
+    <p class="lbl">Exhibit A · calls</p>
+    <p class="huge">140</p>
+    <p class="txt">calls <span class="hl">Dami let ring out</span>. Tolu ignored 46.</p>
+    <div class="q">Verdict<span class="chip">DAMI</span></div>
+  </div><span class="stamp" style="bottom:36cqw">GUILTY</span><span class="tag">send your chat to Wrapped 🎁</span></div>
+  <div class="slide e"><div class="folder">
+    <p class="lbl">Exhibit C · vanished</p>
+    <p class="huge">132</p>
+    <p class="txt">times disappearing messages were <span class="hl">switched on or off</span>. Plus 12 deletes and 34 edits.</p>
+    <div class="q">Verdict<span class="chip">BOTH</span></div>
+  </div><span class="stamp" style="bottom:36cqw">HIDING?</span><span class="tag">send your chat to Wrapped 🎁</span></div>
+</div>
+<p class="cap">Same warm palette as the postcards, so the whole wrap feels like one story: sweet, then cheeky, then sweet again.</p>
+</div>
+
+<div>
+<h2>3 · Next Stop (new, from the research)</h2>
+<p class="pitch"><b>Your year as a ride on a Lagos danfo.</b> Danfos carry hand-painted jokes and declarations on their sides; here each stat is painted on the bus like one. The route board reads 2026 → 2027. Set in <b>Danfo</b> and <b>Tac One</b>, typefaces by Nigerian designer Seyi Olusanya, inspired by the bus lettering itself.</p>
+<div class="row">
+  <div class="slide d"><div class="win"><span></span><span></span><span></span></div><div class="stripe" style="top:30cqw"></div>
+    <div class="route"><span>ROUTE</span><b>2026 → 2027</b></div>
+    <div class="paint"><p class="big">Tolu &amp; Dami</p><p class="say">5,163 messages. 540 calls. Still on the same bus.</p><span class="sticker">Enjoy your ride 🚌</span></div>
+    <div class="stripe" style="bottom:36cqw"></div><span class="wheel" style="left:10cqw"></span><span class="wheel" style="right:10cqw"></span>
+  <span class="tag">send your chat to Wrapped 🎁</span></div>
+  <div class="slide d"><div class="win"><span></span><span></span><span></span></div><div class="stripe" style="top:30cqw"></div>
+    <div class="route"><span>CONDUCTOR SAYS</span><b>PICK UP</b></div>
+    <div class="paint"><p class="num">140</p><p class="say">calls Dami let ring out. No condition is permanent.</p><span class="sticker r">Tolu: 46 only o</span></div>
+    <div class="stripe" style="bottom:36cqw"></div><span class="wheel" style="left:10cqw"></span><span class="wheel" style="right:10cqw"></span>
+  <span class="tag">send your chat to Wrapped 🎁</span></div>
+  <div class="slide d"><div class="win"><span></span><span></span><span></span></div><div class="stripe" style="top:30cqw"></div>
+    <div class="route"><span>NEXT STOP</span><b>2027</b></div>
+    <div class="paint"><p class="num" style="font-size:30cqw">167</p><p class="say">days on this route together. Longest streak: 33 days, no breakdown.</p><span class="sticker">Same bus next year? ✓</span></div>
+    <div class="stripe" style="bottom:36cqw"></div><span class="wheel" style="left:10cqw"></span><span class="wheel" style="right:10cqw"></span>
+  <span class="tag">send your chat to Wrapped 🎁</span></div>
+</div>
+<p class="cap">Warm, proudly Lagos, gender-neutral, and works for any chat (a family "bus", a friends' "bus"). Could be the whole wrap, or just the cover and the last slide.</p>
+</div>
+
+
+</details>
+</div></section>
+
+<section class="band dir"><div class="wrap">
+<h2>What the research said</h2>
+<p class="pitch" style="margin-bottom:8px"><b>2026 design is "imperfect by design"</b> (Canva, Adobe): handmade, tactile, analog textures, oversized letters and handwriting are in; glossy, sanitised layouts are out. Postcards and the case folder already fit this.</p>
+<p class="pitch" style="margin-bottom:8px"><b>Lagos street lettering is having a moment.</b> Dennis Osadebe's "This Is Lagos" sculptures (2026) turn danfo lettering into public art, and Nigerian type designers (Seyi Olusanya's Danfo and Tac, Chisaokwu Joboson's Ojuju) are building fonts from bus signs and market boards. That's what option 3 borrows.</p>
+<p class="pitch"><b>Spotify Wrapped 2026</b> went neon and psychedelic around a TV newsroom, and leans on friends comparing stats (Wrapped Party, share cards via WhatsApp). We stay warm and local instead, and keep the "guess, then reveal" game.</p>
+</div></section>
+
+<section class="band"><div class="wrap">
+<p class="note">Sample couple “Tolu &amp; Dami” with made-up numbers shaped like your test chat. No real chat content is shown.</p>
+</div></section>
+</body>
+</html>
