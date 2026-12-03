@@ -149,7 +149,7 @@ Rotate between three voices across the slides:
 | 2 | **Stats engine**: counts, reply times, starters, calls, deletes, heatmap, turning point | ✅ done (turning point later) |
 | 3 | **Slides**: designs rendered to Status-sized images (1080×1920) | ✅ done: 11 slides × 2 themes, `node render.mjs` |
 | 4 | **Meta developer account + test number** | ✅ app "Wrapped Bot", test number +1 555 176 2163, Hello World received 2 Dec |
-| 5 | **Bot (`bot.mjs`)**: receive file → reader → stats → slides → send images back → delete | |
+| 5 | **Bot (`bot.mjs`)**: built OFFLINE on 3 Dec (pretend WhatsApp: `OFFLINE=1 node bot.mjs` + `node simulate.mjs …`, chat shown in out/chat.html). Real WhatsApp testing paused: 2 tester accounts (main + new SIM) were put in review right after messaging the test number. Cause unknown; investigate before any real users. Flow: receive file → reader → stats → slides → send images back → delete | |
 | 6 | **Guess-then-reveal** conversation in the bot | |
 | 7 | **AI layer**: opt-in, scrubbed, titles, storylines, verdict | |
 | 8 | Group chat mode + awards | |

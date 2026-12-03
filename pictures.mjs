@@ -1,0 +1,37 @@
+// pictures.mjs — turn a wrap into 1080×1920 PNG pictures, for the bot to send.
+// (render.mjs does the same thing by hand from the Terminal; this one is for code to call.)
+import { writeFileSync, mkdirSync, rmSync } from "node:fs";
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
+import { resolve } from "node:path";
+import { fontLinks } from "./themes/shared.mjs";
+import * as postcards from "./themes/postcards.mjs";
+import * as evidence from "./themes/evidence.mjs";
+
+const run = promisify(execFile);
+const CHROME = process.env.CHROME_PATH || "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
+export const themes = { postcards, evidence };
+
+// Make every slide of one theme. Returns the list of picture files, in order.
+export async function makePictures(wrap, themeName, folder) {
+  const theme = themes[themeName];
+  rmSync(folder, { recursive: true, force: true });
+  mkdirSync(folder, { recursive: true });
+
+  const files = [];
+  for (const [i, makeSlide] of theme.slides.entries()) {
+    const number = String(i + 1).padStart(2, "0");
+    const htmlFile = resolve(folder, `${number}.html`);
+    const pngFile = resolve(folder, `${number}.png`);
+    writeFileSync(htmlFile, `<!DOCTYPE html><html><head><meta charset="utf-8">${fontLinks}
+      <style>body{margin:0} ${theme.css}</style></head><body>${makeSlide(wrap, i)}</body></html>`);
+    await run(CHROME, [
+      "--headless", "--disable-gpu", "--hide-scrollbars",
+      "--window-size=1080,1920", "--virtual-time-budget=4000",
+      `--screenshot=${pngFile}`, `file://${htmlFile}`,
+    ]);
+    rmSync(htmlFile);
+    files.push(pngFile);
+  }
+  return files;
+}

@@ -1,38 +1,114 @@
-// bot.mjs — the bot's "front door". WhatsApp sends every new message here.
-// Run:  node --env-file=.env bot.mjs
+// bot.mjs — the Wrapped 🎁 bot. WhatsApp (real or pretend) sends every new message here.
+// Run offline (pretend WhatsApp):  OFFLINE=1 node bot.mjs
+// Run for real (Meta):             node --env-file=.env bot.mjs
 import { createServer } from "node:http";
+import { readFileSync, rmSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { parseChat } from "./reader.mjs";
+import { computeStats } from "./stats.mjs";
+import { makePictures } from "./pictures.mjs";
+import { displayName, num } from "./themes/shared.mjs";
 
 const PORT = 3000;
-const { WHATSAPP_TOKEN, PHONE_NUMBER_ID, VERIFY_TOKEN } = process.env;
-const GRAPH = "https://graph.facebook.com/v23.0";
+const OFFLINE = process.env.OFFLINE === "1";
+const phone = await import(OFFLINE ? "./phone-offline.mjs" : "./phone-real.mjs");
+const { VERIFY_TOKEN } = process.env;
 
-// Send a plain text WhatsApp message to someone
-async function sendText(to, text) {
-  const res = await fetch(`${GRAPH}/${PHONE_NUMBER_ID}/messages`, {
-    method: "POST",
-    headers: { Authorization: `Bearer ${WHATSAPP_TOKEN}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ messaging_product: "whatsapp", to, type: "text", text: { body: text } }),
-  });
-  if (!res.ok) console.log("❌ Could not send:", res.status, await res.text());
-  else console.log("✓ Replied");
-}
+// ---------- the words the bot says (edit these freely!) ----------
+const say = {
+  welcome:
+    "Hi! 👋 I'm Wrapped 🎁\n\nSend me a WhatsApp chat and I'll turn your year into Status slides.\n\n" +
+    "How: open the chat → tap the name at the top → Export Chat → Without Media → share it here.",
+  gotIt: (a, b, n) =>
+    `Got it! 🎁 ${num(n)} messages between ${a} & ${b}.\n\nHow should I wrap it?\n` +
+    "1️⃣ 💌 Postcards (sweet)\n2️⃣ 🕵🏾‍♀️ Evidence (cheeky)\n\nReply 1 or 2.",
+  wrapping: "Wrapping your year… ⏳ this takes about a minute.",
+  done: "That's your year, wrapped 🎁\n\nPost them on your Status 💚 Send me another chat anytime.\n\nYour chat has already been deleted.",
+  pick: "Reply 1 for 💌 Postcards or 2 for 🕵🏾‍♀️ Evidence.",
+  wrongFile: "Hmm, that doesn't look like a WhatsApp chat 🤔 Use Export Chat → Without Media, then share it here.",
+  tooSmall: "That chat is a bit too short to wrap 😅 Try one with at least 50 messages.",
+  group: "Group chats are coming soon 👀 For now, send me a chat between two people.",
+  deleted: "Done ✅ I've forgotten everything about your chat.",
+  oops: "Sorry, something went wrong on my side 😓 Please try again in a minute.",
+};
 
-// What the bot does when a message arrives
-async function handle(message) {
-  console.log(`📩 New ${message.type} message`); // only the TYPE, never the content
-  if (message.type === "document") {
-    await sendText(message.from, "Got your chat 🎁 Wrapping it now… (coming in the next step!)");
-  } else {
-    await sendText(message.from,
-      "Hi! 👋 I'm Wrapped 🎁\n\nSend me a WhatsApp chat and I'll turn your year into Status slides.\n\n" +
-      "On your chat: tap the name at the top → Export Chat → Without Media → share it here.");
+// ---------- what we remember while a wrap is in progress ----------
+// Only the NUMBERS (the wrap), never the chat text. Forgotten after 30 minutes.
+const waiting = new Map(); // phone number → { wrap, at }
+const forgetOld = () => {
+  for (const [who, w] of waiting) if (Date.now() - w.at > 30 * 60 * 1000) waiting.delete(who);
+};
+
+// Read the text out of a .txt or an iPhone .zip export
+function readChatFile(path, filename = "") {
+  if (/\.zip$/i.test(filename) || /\.zip$/i.test(path)) {
+    return execFileSync("unzip", ["-p", path, "*.txt"], { maxBuffer: 200 * 1024 * 1024 }).toString("utf8");
   }
+  return readFileSync(path, "utf8");
 }
 
+// ---------- the conversation ----------
+async function handle(message) {
+  const from = message.from;
+  console.log(`📩 New ${message.type} message`); // only the TYPE, never the content
+  phone.logIncoming(message);
+  forgetOld();
+
+  // 1. They sent a chat file
+  if (message.type === "document") {
+    let file;
+    try {
+      file = await phone.getFile(message.document);
+      const chat = parseChat(readChatFile(file.path, message.document.filename));
+      if (chat.length === 0) return phone.sendText(from, say.wrongFile);
+      const wrap = computeStats(chat);
+      if (wrap.people.length > 2) return phone.sendText(from, say.group);
+      if (wrap.totals.messages < 50) return phone.sendText(from, say.tooSmall);
+      waiting.set(from, { wrap, at: Date.now() });
+      const [a, b] = wrap.people.map(displayName);
+      return phone.sendText(from, say.gotIt(a, b, wrap.totals.messages));
+    } catch (err) {
+      console.log("❌ Could not read chat:", err.message);
+      return phone.sendText(from, say.wrongFile);
+    } finally {
+      if (file?.temporary) rmSync(file.path, { force: true }); // delete the chat straight away
+    }
+  }
+
+  const text = message.type === "text" ? message.text.body.trim().toLowerCase() : "";
+
+  // 2. They asked us to forget them
+  if (text === "delete") {
+    waiting.delete(from);
+    return phone.sendText(from, say.deleted);
+  }
+
+  // 3. They're choosing a style
+  if (waiting.has(from)) {
+    const themeName = text === "1" ? "postcards" : text === "2" ? "evidence" : null;
+    if (!themeName) return phone.sendText(from, say.pick);
+
+    const { wrap } = waiting.get(from);
+    waiting.delete(from);
+    await phone.sendText(from, say.wrapping);
+    const folder = `out/bot/${Date.now()}`;
+    console.log(`🎨 Making ${themeName} pictures…`);
+    const pictures = await makePictures(wrap, themeName, folder);
+    for (const picture of pictures) await phone.sendImage(from, picture);
+    rmSync(folder, { recursive: true, force: true }); // pictures sent, delete them
+    console.log(`✓ Sent ${pictures.length} pictures`);
+    return phone.sendText(from, say.done);
+  }
+
+  // 4. Anything else: say hello and explain
+  return phone.sendText(from, say.welcome);
+}
+
+// ---------- the front door ----------
 createServer(async (req, res) => {
   const url = new URL(req.url, `http://localhost:${PORT}`);
 
-  // 1. Meta checks the door is really ours (happens once, when we click "Verify and save")
+  // Meta checks the door is really ours (only happens in real mode)
   if (req.method === "GET" && url.pathname === "/webhook") {
     const ok = url.searchParams.get("hub.mode") === "subscribe" && url.searchParams.get("hub.verify_token") === VERIFY_TOKEN;
     console.log(ok ? "✓ Meta verified the webhook" : "❌ Wrong verify token");
@@ -40,15 +116,24 @@ createServer(async (req, res) => {
     return;
   }
 
-  // 2. A message arrives: say "got it" to Meta straight away, then handle it
+  // A message arrives: say "got it" straight away, then handle it
   if (req.method === "POST" && url.pathname === "/webhook") {
     let body = "";
     for await (const chunk of req) body += chunk;
     res.writeHead(200).end();
-    const messages = JSON.parse(body).entry?.[0]?.changes?.[0]?.value?.messages || [];
-    for (const m of messages) await handle(m);
+    try {
+      const messages = JSON.parse(body).entry?.[0]?.changes?.[0]?.value?.messages || [];
+      for (const m of messages) {
+        await handle(m).catch(async (err) => {
+          console.log("❌ Something broke:", err.message);
+          await phone.sendText(m.from, say.oops).catch(() => {});
+        });
+      }
+    } catch {
+      console.log("❌ Couldn't understand that delivery");
+    }
     return;
   }
 
   res.writeHead(404).end();
-}).listen(PORT, () => console.log(`🎁 Wrapped bot is listening on port ${PORT}`));
+}).listen(PORT, () => console.log(`🎁 Wrapped bot is listening on port ${PORT} (${phone.mode} mode)`));
