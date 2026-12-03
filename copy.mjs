@@ -106,8 +106,8 @@ export function predictions(wrap) {
     [(c) => c.started, (n) => `${n} will text first, again`, (v) => `started ${num(v)} conversations`],
     [(c) => c.longestOnRead, (n) => `${n} will leave you on "seen"`, (v) => `longest wait: ${friendly(v)}`],
     [(c) => c.callsStarted, (n) => `${n} will call instead of texting`, (v) => `${num(v)} calls started`],
-    [(c) => c.phrases.loveYou, (n) => `More "love you" from ${n}`, (v) => `said it ${num(v)} times`],
-    [(c) => c.phrases.sorry, (n) => `${n} will say sorry first`, (v) => `${num(v)} sorries this year`],
+    [(c) => c.phrases.loveYou, (n) => `More "love you" from ${n}`, (v) => `${num(v)} messages with "love you"`],
+    [(c) => c.phrases.sorry, (n) => `${n} will keep checking on everyone's feelings`, (v) => `${num(v)} messages with "sorry" in them`],
   ];
   return options
     .map(([get, text, basis]) => {
@@ -181,7 +181,7 @@ const LINES = {
     titles: ["{loveYou} \"love you\"s this year 🥹", "{lover} said \"love you\" the most", "The soft side 💌"],
     noLoveTitles: ["Love shown in actions, not words 💛"],
     fortunes: ["I see even more \"I miss you\"s next year, and every one of them meant 💛",
-               "I see {sorryTop} as the peacemaker. Every friendship needs one."],
+               "I see {sorryTop} with the softest heart in the chat, always asking how your day went."],
   },
   streak: {
     titles: ["{streak} days in a row!", "You showed up for each other", "{daysTalked} days of talking"],

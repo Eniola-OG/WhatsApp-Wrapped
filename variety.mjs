@@ -29,12 +29,12 @@ export const ANGLES = [
 
 // The bonus observations: for each measure, who leads it (and by how much)
 const MEASURES = [
-  ["goodMorning", (c) => c.phrases.goodMorning, (n, v) => `${n} said "good morning" ${num(v)} times`],
-  ["goodNight", (c) => c.phrases.goodNight, (n, v) => `${n} said "good night" ${num(v)} times`],
+  ["goodMorning", (c) => c.phrases.goodMorning, (n, v) => `${n} sent ${num(v)} messages containing "good morning"`],
+  ["goodNight", (c) => c.phrases.goodNight, (n, v) => `${n} sent ${num(v)} messages containing "good night"`],
   ["laughing", (c) => c.phrases.laughing, (n, v) => `${n} laughed (😂, lol, haha) in ${num(v)} messages`],
-  ["sorry", (c) => c.phrases.sorry, (n, v) => `${n} said sorry ${num(v)} times`],
-  ["missYou", (c) => c.phrases.missYou, (n, v) => `${n} said "miss you" ${num(v)} times`],
-  ["loveYou", (c) => c.phrases.loveYou, (n, v) => `${n} said "love you" ${num(v)} times`],
+  ["sorry", (c) => c.phrases.sorry, (n, v) => `${n} sent ${num(v)} messages containing the word "sorry" (any kind: apologies, sympathy, "sorry I'm late")`],
+  ["missYou", (c) => c.phrases.missYou, (n, v) => `${n} sent ${num(v)} messages containing "miss you"`],
+  ["loveYou", (c) => c.phrases.loveYou, (n, v) => `${n} sent ${num(v)} messages containing "love you"`],
   ["doubleTexts", (c) => c.doubleTexts, (n, v) => `${n} double-texted ${num(v)} times (sent another message before getting a reply)`],
   ["longestMessage", (c) => c.longestMessage, (n, v) => `${n} sent the longest single message: ${num(v)} words`],
   ["wordsPerMessage", (c) => c.wordsPerMessage, (n, v) => `${n} writes the longest messages on average: ${v} words each`],

@@ -20,9 +20,16 @@ const { VERIFY_TOKEN } = process.env;
 // ---------- the words the bot says (edit these freely!) ----------
 const say = {
   welcome:
-    "Hi! 👋 I'm Wrapped 🎁\n\nSend me a WhatsApp chat and I'll turn your year into Status slides.\n\n" +
-    "How: open the chat → tap the name at the top → Export Chat → Without Media → share it here.\n\n" +
-    "👥 Group chats work too.\n🏆 Want YOUR year with your top 3 people? Text me: top 3",
+    "Hi! 👋 I'm Wrapped 🎁 I turn your WhatsApp chats into Status slides about your year.\n\n" +
+    "Here's what I can do:\n\n" +
+    "💬 *A chat with one person*\nSee who texts more, who replies fastest, your longest streak and more.\n\n" +
+    "👥 *A group chat*\nFind out who talks most, the night owl, the sticker champion and the group awards.\n\n" +
+    "🏆 *Your Top 3*\nText me *top 3*, then send chats with your 3 favourite people to see YOUR year with them.\n\n" +
+    "*How to send me a chat:*\n" +
+    "📱 iPhone: open the chat → tap the name at the top → Export Chat → Without Media → share it to me\n" +
+    "🤖 Android: open the chat → ⋮ (top right) → More → Export chat → Without media → share it to me\n\n" +
+    "✨ Send the same chat again anytime for a brand new version.\n" +
+    "🔒 Your chat is deleted straight after. Text *delete* anytime and I forget everything.",
   gotIt: (a, b, n, year) =>
     `Got it! 🎁 ${num(n)} messages between ${a} & ${b} in ${year}.\n\nWho are ${a} & ${b} to each other?\n` +
     RELATIONSHIPS.map((r, n) => `${n + 1}. ${r.option}`).join("\n") + "\n\nReply with a number.",
@@ -32,13 +39,13 @@ const say = {
   wrapping: "Wrapping your year… ⏳ this takes about a minute.",
   done: "That's your year, wrapped 🎁\n\nPost them on your Status 💚 Send me another chat anytime.\n\nYour chat has already been deleted.",
   pick: "Reply 1 for 💌 Postcards or 2 for 🕵🏾‍♀️ Evidence.",
-  wrongFile: "Hmm, that doesn't look like a WhatsApp chat 🤔 Use Export Chat → Without Media, then share it here.",
+  wrongFile: "Hmm, that doesn't look like a WhatsApp chat 🤔\n\n📱 iPhone: tap the name at the top → Export Chat → Without Media\n🤖 Android: ⋮ → More → Export chat → Without media\n\nThen share it here.",
   tooSmall: "That chat is a bit too short to wrap 😅 Try one with at least 50 messages.",
   groupGot: (name, members, n, year) =>
     `Got it! 🎁 ${num(n)} messages from ${members} people in "${name}" in ${year}.\n\nWhat kind of group is it?\n` +
     GROUP_TYPES.map((t, n) => `${n + 1}. ${t.option}`).join("\n") + "\n\nReply with a number.",
   pickGroupType: `Reply with a number from 1 to ${GROUP_TYPES.length} 🙂`,
-  top3Start: "🏆 Your Top 3!\n\nSend me your chats with your 3 favourite people, one after the other (one-to-one chats, not groups).\n\nSame steps: open the chat → tap the name → Export Chat → Without Media → share it here.",
+  top3Start: "🏆 Your Top 3!\n\nSend me your chats with your 3 favourite people, one after the other (one-to-one chats, not groups).\n\nSame steps as always:\n📱 iPhone: tap the name at the top → Export Chat → Without Media\n🤖 Android: ⋮ → More → Export chat → Without media",
   top3Got: (n) => `Got chat ${n} of 3 ✅` + (n === 1 ? "\n\nSend the next one 👀" : n === 2 ? "\n\nSend the 3rd one, or reply DONE to wrap with 2." : ""),
   top3NeedMore: "Send me at least 2 chats first, then reply DONE 🙂",
   top3NoGroups: "For Top 3, send one-to-one chats only, not groups 🙂",

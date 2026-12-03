@@ -11,15 +11,15 @@ import { shuffle } from "./variety.mjs";
 // id, how to read it from a person's card, the slide's little header, stamp, emoji, how to say the number,
 // the fact for the AI, and a built-in title + fortune (used only if the AI is off)
 export const TOPICS = [
-  { id: "goodmorning", get: (c) => c.phrases.goodMorning, note: "GOOD MORNINGS", stamp: "RISE", emoji: "🌅", unit: "good mornings",
+  { id: "goodmorning", get: (c) => c.phrases.goodMorning, note: "GOOD MORNINGS", stamp: "RISE", emoji: "🌅", unit: "messages with \"good morning\"",
     title: "{top}, the good morning champion 🌅", fortune: "Some people check the weather first thing. {top} checks on their people." },
-  { id: "goodnight", get: (c) => c.phrases.goodNight, note: "GOOD NIGHTS", stamp: "TUCKED", emoji: "🌙", unit: "good nights",
+  { id: "goodnight", get: (c) => c.phrases.goodNight, note: "GOOD NIGHTS", stamp: "TUCKED", emoji: "🌙", unit: "messages with \"good night\"",
     title: "{top} never forgets to say good night 🌙", fortune: "Nobody goes to bed without a good night from {top}. That's love." },
   { id: "laughs", get: (c) => c.phrases.laughing, note: "LAUGH COUNT", stamp: "HAHA", emoji: "😂", unit: "messages with a laugh",
     title: "{top} laughed the most 😂", fortune: "A chat with {top} in it is never short of laughter." },
-  { id: "sorry", get: (c) => c.phrases.sorry, note: "APOLOGIES", stamp: "SORRY", emoji: "🙏", unit: "sorries",
-    title: "{top} is quick to say sorry 🙏", fortune: "Big hearts apologise first. {top} has a very big heart." },
-  { id: "missyou", get: (c) => c.phrases.missYou, note: "MISSING YOU", stamp: "MISSED", emoji: "🥺", unit: "\"miss you\"s",
+  { id: "sorry", get: (c) => c.phrases.sorry, note: "APOLOGIES", stamp: "SORRY", emoji: "🙏", unit: "messages with \"sorry\" in them",
+    title: "{top} has the softest heart 🙏", fortune: "Sorry for your day, sorry I'm late, sorry about that exam: {top} always cares how you feel." },
+  { id: "missyou", get: (c) => c.phrases.missYou, note: "MISSING YOU", stamp: "MISSED", emoji: "🥺", unit: "messages with \"miss you\"",
     title: "{top} missed everyone the most 🥺", fortune: "Being missed by {top} is a special kind of lucky." },
   { id: "doubletext", get: (c) => c.doubleTexts, note: "DOUBLE TEXTS", stamp: "AGAIN", emoji: "✌️", unit: "double texts",
     title: "{top}, the double texter ✌️", fortune: "When {top} has something to say, one message is never enough." },
@@ -57,14 +57,15 @@ export function rowsFor(kind, data, topic) {
 const say = (topic, v) => (topic.pct ? `${v}%` : num(v));
 
 // Choose this wrap's slides: keep the fixed ones, drop a few others, bring in bonus topics
-export function planIds(kind, baseIds, data) {
+export function planIds(kind, baseIds, data, extra = 0) {
   // Skip topics a regular slide already covers (the group "media" slide already shows stickers, voice notes and photos)
   const covered = kind === "group" && baseIds.includes("media") ? ["stickers", "voicenotes", "photos"] : [];
   const usable = shuffle(TOPICS.filter((t) => !covered.includes(t.id) && (rowsFor(kind, data, t)[0]?.value || 0) >= (t.pct ? 1 : 3)));
   const swaps = Math.min(SWAP[kind], usable.length);
   const droppable = shuffle(baseIds.filter((id) => !FIXED[kind].includes(id))).slice(0, swaps);
   const ids = baseIds.filter((id) => !droppable.includes(id));
-  for (const t of usable.slice(0, swaps)) {
+  // "extra" = slides removed for having no data: fill those gaps with more topics if we can
+  for (const t of usable.slice(0, Math.min(swaps + extra, usable.length))) {
     const start = kind === "top3" ? 2 : 1; // never before the cover (or the Top 3 podium), never after the last slide
     const at = start + Math.floor(Math.random() * (ids.length - start));
     ids.splice(at, 0, `t_${t.id}`);

@@ -15,8 +15,15 @@ import { ANGLES, shuffle, bonusFacts, recentLines, rememberLines } from "./varie
 import { planIds, topicFacts, topicBuiltIn } from "./topics.mjs";
 
 // This wrap's own mix of slides: facts + built-in words for exactly those slides, in order
+// Slides with nothing real to show are left out (Android exports have no calls)
+const EMPTY = {
+  pair: (d) => (d.calls.total === 0 ? ["calls"] : []),
+  group: () => [],
+  top3: (d) => (d.chats.every((c) => c.wrap.calls.total === 0) ? ["calls"] : []),
+};
 function mix(kind, baseIds, data, facts, fallback) {
-  const ids = planIds(kind, baseIds, data);
+  const empty = EMPTY[kind](data);
+  const ids = planIds(kind, baseIds.filter((id) => !empty.includes(id)), data, empty.length);
   const allFacts = { ...facts, ...topicFacts(kind, data, ids) };
   const allFallback = { ...fallback, ...topicBuiltIn(kind, data, ids) };
   return { ids, facts: allFacts, fallback: Object.fromEntries(ids.map((id) => [id, allFallback[id]])) };
@@ -61,6 +68,8 @@ Rules:
 - People appear as codes (PERSON_A, PERSON_1, GROUP_NAME…). Use exactly those codes when you mention them. Never use he/she or gendered words like king, queen, guy or girl for them.
 - "tie": true means people are (almost) equal on that slide, so never say one of them did more.
 - Only use facts that appear in the slide's facts. Never invent anything, and make sure the line matches the facts.
+- Phrase counts ("sorry", "love you", "good morning"…) count MESSAGES that contain those words. Never call them apologies, fights or mistakes; "sorry" is often sympathy or politeness.
+- If a number is 0, don't credit anyone with it.
 - Family-friendly: no swearing, nothing sexual, no remarks about looks, weight, money, tribe or religion.
 - Don't start the fortune with an emoji (the slide adds its own label). At most one emoji per line.
 - Every line must make sense on its own to someone who has never seen the chat. If a joke needs explaining, write a simpler one.
