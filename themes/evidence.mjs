@@ -45,6 +45,15 @@ export const css = `
   .ev .box span::before { content: ""; display: inline-block; width: 36px; height: 36px; border: 4px solid #1b1311; margin-right: 9px; vertical-align: -4px; }
   .ev .stamp { position: absolute; right: 44px; top: 58px; font: 400 80px Anton, sans-serif; color: var(--st); border: 9px solid var(--st);
                padding: 0 26px; border-radius: 17px; transform: rotate(9deg); background: #fffdf7e6; }
+  .pal-1 .ev { --g:#5b3a8c; --sh:#3a2260; --hl:#ffe14d; } .pal-1 .ev.cocoa { --g:#14365e; --sh:#0a1f38; --st:#e0563b; } .pal-1 .ev.apricot { --g:#ff8fb1; --sh:#c95a7d; }
+  .pal-2 .ev { --g:#2f6b3a; --sh:#1b4223; --hl:#ffb3d1; } .pal-2 .ev.cocoa { --g:#7a1f2b; --sh:#4a0f18; --st:#2f6b3a; } .pal-2 .ev.apricot { --g:#f2c14e; --sh:#b88a1c; }
+  .look-1 .ev .paper { transform: rotate(1deg); }
+  .look-1 .ev .stamp { transform: rotate(-9deg); }
+  .look-1 .ev .fortune { transform: rotate(-1deg); }
+  .look-2 .ev .paper { transform: none; outline: 8px solid #1b1311; outline-offset: -26px; }
+  .look-2 .ev .hd { justify-content: center; }
+  .look-2 .ev .stamp { transform: rotate(-8deg); }
+  .look-2 .ev .fortune { box-shadow: -10px 10px 0 #1b1311; }
   .ev .tag { position: absolute; left: 0; right: 0; bottom: 62px; text-align: center; font: 700 40px "IBM Plex Mono", monospace; color: var(--tg); }
 `;
 
@@ -53,7 +62,7 @@ export function caseFile(i, words, { title, note, hero, body, stamp }) {
   return `
   <section class="ev ${grounds[i % grounds.length]}">
     <div class="paper">
-      <div class="hd"><b>${title}</b><small>${note}</small></div>
+      <div class="hd"><b>${/^EXHIBIT/.test(title) ? `EXHIBIT ${String.fromCharCode(64 + i)}` : title}</b><small>${note}</small></div>
       <h2 class="hl" style="font-size:${words.title.length > 40 ? 74 : words.title.length > 26 ? 86 : 104}px">${esc(words.title)}</h2>
       ${hero ? `<p class="huge" style="font-size:${heroSize(hero, [340, 280, 220, 170])}px">${hero}</p>` : ""}
       ${body}

@@ -11,6 +11,16 @@
 import { builtInCopy, factsFor, SLIDE_IDS, SLIDE_VOICE, JAB_SLIDES, relationshipById } from "./copy.mjs";
 import { GROUP, TOP3, groupFacts, top3Facts, builtInFor, groupTypeById } from "./copy-more.mjs";
 import { displayName } from "./themes/shared.mjs";
+import { ANGLES, shuffle, bonusFacts, recentLines, rememberLines } from "./variety.mjs";
+import { planIds, topicFacts, topicBuiltIn } from "./topics.mjs";
+
+// This wrap's own mix of slides: facts + built-in words for exactly those slides, in order
+function mix(kind, baseIds, data, facts, fallback) {
+  const ids = planIds(kind, baseIds, data);
+  const allFacts = { ...facts, ...topicFacts(kind, data, ids) };
+  const allFallback = { ...fallback, ...topicBuiltIn(kind, data, ids) };
+  return { ids, facts: allFacts, fallback: Object.fromEntries(ids.map((id) => [id, allFallback[id]])) };
+}
 
 const MODEL = process.env.WRAPPED_MODEL || "claude-sonnet-5-5"; // Sonnet writes with more feeling (~$0.02 a wrap). "claude-haiku-5-5" is ~$0.001.
 const MAX_TITLE = 48;    // characters, so headlines fit on the slide
@@ -23,7 +33,7 @@ const THEME_TONE = {
 
 const VOICE_GUIDE = {
   playful: "a fun friend gently teasing them, always with love",
-  oracle: "a warm fortune teller making a hopeful prediction (I see…), no spirits or mysticism",
+  oracle: "a warm fortune teller making a hopeful prediction (vary the opening: not always \"I see\"), no spirits or mysticism",
   cookie: "a fortune cookie: short, wise-sounding, with a light happy twist",
 };
 
@@ -44,7 +54,7 @@ The slide already shows the numbers in big text, so the fortune must NOT repeat 
 
 Voices:
 - playful: a fun friend gently teasing them, always with love.
-- oracle: a warm fortune teller making a hopeful prediction about next year ("I see…").
+- oracle: a warm fortune teller making a hopeful prediction about next year. Vary how it opens; don't always start with "I see".
 - cookie: a fortune cookie, short and wise-sounding with a light, happy twist.
 
 Rules:
@@ -54,7 +64,16 @@ Rules:
 - Family-friendly: no swearing, nothing sexual, no remarks about looks, weight, money, tribe or religion.
 - Don't start the fortune with an emoji (the slide adds its own label). At most one emoji per line.
 - Every line must make sense on its own to someone who has never seen the chat. If a joke needs explaining, write a simpler one.
-- Write completely new lines; never reuse the example lines above. Vary your sentence openings across slides.`;
+- Write completely new lines; never reuse the example lines above. Vary your sentence openings across slides.
+
+FRESHNESS (very important): every wrap must feel like nobody else has ever received it.
+- Each slide has an "angle" (e.g. a weather forecast, a recipe, a football commentator). Write that slide's title and fortune THROUGH that angle, in a light touch, still short, still in the slide's voice and still clear to anyone.
+- "bonus" lists extra observations about these people. Use at least 5 of them across different slides, each one at most once, wherever they fit. They are what makes this wrap unique.
+- Have an OPINION. Each fortune should notice something specific, like a contrast or a pattern between two facts, not a general compliment that could fit any chat.
+- Never use these tired lines or ideas: "kept the chat alive", "the heartbeat", "every group needs", "a year well lived", "pure sunshine", "lighting up the chat", "the glue", "more of the same in next year".
+- "avoid" lists lines from OTHER wraps. Don't reuse their ideas, jokes, images or sentence openings.`;
+
+const SPOTLIGHT_RULE = `SHARE THE SPOTLIGHT: many slides have a "spotlight" person. Make that slide's title and fortune celebrate the spotlight person, using only their own facts (spotlightStat). spotlightRank 1 means they lead that slide; 2 or 3 means they don't, so never say they came first: celebrate them honestly (steady, always there, close behind). spotlightRank null means: celebrate them warmly with no number. The goal: across the whole wrap, every person gets their moment, not just the top person.`;
 
 // ---------- the one-to-one intro ----------
 function pairIntro(themeName, relText, known) {
@@ -82,14 +101,18 @@ function namePairs(names, masks) {
 }
 
 // The shared engine: send the facts, get words back, check them, fall back if needed
-async function writeWithClaude({ ids, voices, jabs, facts, names, masks, system, fallback }) {
+async function writeWithClaude({ ids, voices: _fixedVoices, jabs, facts, bonus = [], names, masks, system, fallback }) {
   if (!process.env.ANTHROPIC_API_KEY) return { copy: fallback, source: "built-in (no AI key)" };
   try {
     const { default: Anthropic } = await import("@anthropic-ai/sdk");
     const client = new Anthropic({ timeout: 60_000, maxRetries: 1 });
     const [realNames, codes] = namePairs(names, masks);
-    const masked = JSON.parse(swapNames(JSON.stringify(facts), realNames, codes));
-    const slides = ids.map((id) => ({ slide: id, jab: jabs.includes(id), voice: `${voices[id]}: ${VOICE_GUIDE[voices[id]]}`, facts: masked[id] }));
+    const masked = JSON.parse(swapNames(JSON.stringify({ facts, bonus }), realNames, codes));
+    // A fresh mix for every wrap: random voice and random angle per slide
+    const voices = Object.fromEntries(ids.map((id) => [id, shuffle(Object.keys(VOICE_GUIDE))[0]]));
+    const angles = shuffle(ANGLES);
+    const slides = ids.map((id, k) => ({ slide: id, jab: jabs.includes(id), voice: `${voices[id]}: ${VOICE_GUIDE[voices[id]]}`, angle: angles[k % angles.length], facts: masked.facts[id] }));
+    const avoid = recentLines().slice(0, 60);
     const schema = {
       type: "object",
       properties: Object.fromEntries(ids.map((id) => [id, {
@@ -107,10 +130,11 @@ async function writeWithClaude({ ids, voices, jabs, facts, names, masks, system,
       max_tokens: 8000,
       system: `${system}\n\n${COMMON_RULES}`,
       output_config: { effort: "medium", format: { type: "json_schema", schema } },
-      messages: [{ role: "user", content: `Write the words for these ${slides.length} slides:\n${JSON.stringify(slides, null, 1)}` }],
+      messages: [{ role: "user", content: `Write the words for these ${slides.length} slides:\n${JSON.stringify(slides, null, 1)}\n\nbonus:\n${JSON.stringify(masked.bonus, null, 1)}\n\navoid:\n${JSON.stringify(avoid)}` }],
     });
     if (response.stop_reason !== "end_turn") throw new Error(`stopped early (${response.stop_reason})`);
     const written = JSON.parse(response.content.find((block) => block.type === "text")?.text);
+    rememberLines(ids.flatMap((id) => [written[id]?.title, written[id]?.fortune]).filter(Boolean)); // still in codes, no names
 
     // Use each AI line only if it's a sensible length; otherwise keep the built-in one
     const copy = {};
@@ -139,33 +163,36 @@ export async function makeCopy(wrap, themeName) {
   const parentAt = names.indexOf(wrap.parent);
   const relText = rel.ai.replaceAll("{parent}", masks[parentAt] ?? "").replaceAll("{child}", masks[1 - parentAt] ?? "");
   return writeWithClaude({
-    ids: SLIDE_IDS, voices: SLIDE_VOICE, jabs: JAB_SLIDES, facts: factsFor(wrap), names, masks,
-    system: pairIntro(themeName, relText, rel.id !== "skip"), fallback: builtInCopy(wrap),
+    ...mix("pair", SLIDE_IDS, wrap, factsFor(wrap), builtInCopy(wrap)),
+    voices: SLIDE_VOICE, jabs: JAB_SLIDES, bonus: bonusFacts(wrap), names, masks,
+    system: pairIntro(themeName, relText, rel.id !== "skip"),
   });
 }
 
 // ---------- 2. group chats ----------
-export async function makeGroupCopy(wrap) {
+export async function makeGroupCopy(wrap, style = "evidence") {
   const names = [...wrap.people.map(displayName), wrap.groupName || ""];
   const masks = [...wrap.people.map((_, n) => `PERSON_${n + 1}`), "GROUP_NAME"];
   const type = groupTypeById(wrap.groupType);
   return writeWithClaude({
-    ids: GROUP.ids, voices: GROUP.voices, jabs: GROUP.jabs, facts: groupFacts(wrap), names, masks,
+    ...mix("group", GROUP.ids, wrap, groupFacts(wrap), builtInFor(GROUP, groupFacts(wrap), wrap.people.join("|"))),
+    voices: GROUP.voices, jabs: GROUP.jabs, bonus: bonusFacts(wrap, 10), names, masks,
     system: `You write the words for "Wrapped", a WhatsApp bot that turns a year of a WhatsApp GROUP chat into Status slides (like Spotify Wrapped). The group is called GROUP_NAME and it is ${type.ai}
 Celebrate the group as a whole AND its characters. Every member mentioned should come out looking loved.
-Tone: CHEEKY, like a playful detective presenting the evidence, but always affectionate.`,
-    fallback: builtInFor(GROUP, groupFacts(wrap), wrap.people.join("|")),
+${SPOTLIGHT_RULE}
+Tone for this style: ${THEME_TONE[style]}`,
   });
 }
 
 // ---------- 3. Your Top 3 ----------
-export async function makeTop3Copy(top) {
+export async function makeTop3Copy(top, style = "evidence") {
   const names = [top.you, ...top.others];
   const masks = names.map((_, n) => `PERSON_${n + 1}`);
   return writeWithClaude({
-    ids: TOP3.ids, voices: TOP3.voices, jabs: TOP3.jabs, facts: top3Facts(top), names, masks,
+    ...mix("top3", TOP3.ids, top, top3Facts(top), builtInFor(TOP3, top3Facts(top), names.join("|"))),
+    voices: TOP3.voices, jabs: TOP3.jabs, bonus: top.chats.flatMap((c) => bonusFacts(c.wrap, 3)), names, masks,
     system: `You write the words for "Wrapped", a WhatsApp bot. This is a personal "Your year" wrap for PERSON_1, made from their one-to-one chats with their 3 closest people (PERSON_2, PERSON_3, PERSON_4, ranked by messages). Speak TO PERSON_1 as "you", and make them feel loved and lucky to have their people. Never compare the three in a way that makes anyone feel less loved.
-Tone: CHEEKY, like a playful detective presenting the evidence, but always affectionate.`,
-    fallback: builtInFor(TOP3, top3Facts(top), names.join("|")),
+${SPOTLIGHT_RULE}
+Tone for this style: ${THEME_TONE[style]}`,
   });
 }

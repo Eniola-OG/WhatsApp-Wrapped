@@ -24,6 +24,24 @@ function topEmojiOf(cards) {
 }
 const longMonth = (label) => new Date(`1 ${label}`).toLocaleDateString("en-GB", { month: "long" });
 
+// Share the love: each slide gets a "spotlight" person. We walk through the slides and, for each one,
+// pick from its top 3 the person who has been in the spotlight the LEAST so far.
+// So if one person leads everything, the others still get their moment (honestly: rank 2 is called rank 2).
+// order = [[slideId, ranking or null, describe(value)]]; ranking null = anyone can be celebrated.
+function spotlights(order, everyone) {
+  const times = Object.fromEntries(everyone.map((n) => [n, 0]));
+  const out = {};
+  for (const [id, ranking, describe] of order) {
+    const pool = ranking ? ranking.filter((r) => r.value !== 0).slice(0, 3) : everyone.map((name) => ({ name, value: null }));
+    if (!pool.length) continue;
+    const pick = pool.reduce((a, b) => (times[b.name] < times[a.name] ? b : a));
+    times[pick.name]++;
+    out[id] = { spotlight: pick.name, spotlightRank: ranking ? ranking.indexOf(pick) + 1 : null,
+                ...(ranking && describe ? { spotlightStat: describe(pick.value) } : {}) };
+  }
+  return out;
+}
+
 // =====================================================================
 // GROUP WRAP
 // =====================================================================
@@ -68,23 +86,35 @@ export function groupFacts(wrap) {
   const sticker = R((c) => c.stickers);
   const voice = R((c) => c.voiceNotes);
   const del = R((c) => c.deleted);
+  const edit = R((c) => c.edited);
+  const media = R((c) => c.stickers + c.voiceNotes + c.photos);
+  const tidy = R((c) => c.deleted + c.edited);
   const fast = R((c) => -c.typicalReply, 20); // only people with 20+ messages
   const word = wordOfTheYear(wrap);
   const emoji = topEmojiOf(Object.values(wrap.person));
   const year = wrap.range.to.getFullYear();
-  return {
+  const spot = spotlights([
+    ["chatty", chatty, (v) => `${num(v)} messages`], ["quiet", [quiet], (v) => `${num(v)} messages`],
+    ["starter", starter, (v) => `started ${num(v)} conversations`], ["owl", owl, (v) => `${num(v)} messages after midnight`],
+    ["media", media, (v) => `${num(v)} stickers, voice notes and photos`], ["secrets", tidy, (v) => `${num(v)} messages deleted or edited`],
+    ["busiest", null], ["words", null], ["fast", fast, (v) => `usually replies in ${friendly(-v)}`],
+  ], wrap.people.map(displayName));
+  const facts = {
     cover: { group: wrap.groupName || "Your group", members: num(wrap.people.length), messages: num(wrap.totals.messages), year, nextYear: year + 1 },
     chatty: { top: chatty[0].name, topCount: num(chatty[0].value), pct: Math.round((chatty[0].value / wrap.totals.messages) * 100), second: chatty[1]?.name, third: chatty[2]?.name },
     quiet: { quiet: quiet.name, quietCount: num(quiet.value), members: num(wrap.people.length) },
     starter: { top: starter[0].name, pct: Math.round((starter[0].value / Math.max(wrap.totals.conversations, 1)) * 100), nextYear: year + 1 },
     owl: { owl: owl[0].value ? owl[0].name : "nobody", owlCount: num(owl[0].value), noOwl: owl[0].value === 0 },
     media: { sticker: sticker[0].value ? sticker[0].name : "nobody", stickers: num(sticker[0].value), voice: voice[0].value ? voice[0].name : "nobody", voiceNotes: num(voice[0].value) },
-    secrets: { deleter: del[0].name, deleted: num(wrap.evidence.deleted), edited: num(wrap.evidence.edited), clean: wrap.evidence.deleted === 0 },
+    secrets: { mostDeletes: del[0].value ? `${del[0].name} (${num(del[0].value)})` : "nobody", mostEdits: edit[0].value ? `${edit[0].name} (${num(edit[0].value)})` : "nobody",
+               deleter: (tidy[0].value ? tidy[0] : del[0]).name, deleted: num(wrap.evidence.deleted), edited: num(wrap.evidence.edited), clean: wrap.evidence.deleted + wrap.evidence.edited === 0 },
     busiest: { day: dayLabel(wrap.time.busiestDay), count: num(wrap.time.busiestDayCount), hour: hourLabel(wrap.time.busiestHour), nextYear: year + 1 },
     words: { word: word?.word || "", wordCount: num(word?.count || 0), emoji: emoji?.emoji || "😂", noWord: !word },
     fast: { fast: fast[0]?.name || chatty[0].name, fastTime: fast[0] ? friendly(-fast[0].value) : "" },
-    awards: { year, nextYear: year + 1 },
+    awards: { year, nextYear: year + 1, everyone: wrap.people.map(displayName).join(", ") },
   };
+  for (const [id, extra] of Object.entries(spot)) Object.assign(facts[id], extra);
+  return facts;
 }
 
 // =====================================================================
@@ -144,7 +174,14 @@ export function top3Facts(top) {
   const loud = monthList.reduce((a, b) => (b[1] > a[1] ? b : a));
   const calm = monthList.reduce((a, b) => (b[1] < a[1] ? b : a));
   const names = chats.map((c) => displayName(c.other));
-  return {
+  const ranked = (get) => chats.map((c) => ({ name: displayName(c.other), value: get(c) })).sort((a, b) => b.value - a.value);
+  const spot = spotlights([
+    ["starter", ranked((c) => Math.round((other(c).started / Math.max(c.wrap.totals.conversations, 1)) * 100)), (v) => `starts ${v}% of your chats`],
+    ["replies", ranked((c) => -other(c).typicalReply), (v) => `usually replies in ${friendly(-v)}`],
+    ["calls", ranked((c) => c.wrap.calls.hours), (v) => `${v} hours on calls`],
+    ["months", null], ["future", null],
+  ], names);
+  const facts = {
     cover: { you, year, total: num(chats.reduce((t, c) => t + c.wrap.totals.messages, 0)), people: names.join(", ") },
     podium: { first: names[0], second: names[1] || "", third: names[2] || "", firstCount: num(chats[0].wrap.totals.messages) },
     starter: { top: displayName(starter.other), pct: Math.round((other(starter).started / Math.max(starter.wrap.totals.conversations, 1)) * 100) },
@@ -152,8 +189,10 @@ export function top3Facts(top) {
     calls: { caller: displayName(caller.other), hours: caller.wrap.calls.hours, noCalls: caller.wrap.calls.total === 0, nextYear: year + 1 },
     you: { emoji: emoji?.emoji || "💛", emojiCount: num(emoji?.count || 0), startedPct: Math.round((started / Math.max(convs, 1)) * 100) },
     months: { busiestMonth: longMonth(loud[0]), quietMonth: longMonth(calm[0]) },
-    future: { first: names[0], nextYear: year + 1 },
+    future: { first: names[0], nextYear: year + 1, everyone: names.join(", ") },
   };
+  for (const [id, extra] of Object.entries(spot)) Object.assign(facts[id], extra);
+  return facts;
 }
 
 // ---------- built-in words for either kind ----------

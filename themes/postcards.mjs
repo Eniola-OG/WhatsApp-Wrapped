@@ -11,7 +11,7 @@ import { VOICES, factsFor, predictions } from "../copy.mjs";
 export const name = "Postcards";
 
 // Background colours, rotated slide by slide
-const grounds = ["#ff8a5c", "#2a9d9d", "#ffb26b", "#e07a4f"];
+const GROUNDS = 4; // colours live in the CSS (.g0–.g3), so each wrap can get a different palette
 
 // ---------- the look ----------
 export const css = `
@@ -56,16 +56,45 @@ export const css = `
   .pc .slip small { display: block; font-weight: 800; font-size: 36px; color: #1f8a8a; text-transform: uppercase; letter-spacing: .04em; margin-bottom: 8px; }
   .pc .slip p { margin: 0; font-weight: 600; font-size: 56px; line-height: 1.22; }
   .pc .cover-slip { position: absolute; left: 76px; right: 76px; bottom: 210px; margin: 0; }
+  .pc.g0 { background: #ff8a5c; } .pc.g1 { background: #2a9d9d; } .pc.g2 { background: #ffb26b; } .pc.g3 { background: #e07a4f; }
+  .pal-1 .pc.g0 { background: #e86f9a; } .pal-1 .pc.g1 { background: #5b4b9a; } .pal-1 .pc.g2 { background: #f6b8c8; } .pal-1 .pc.g3 { background: #c2577a; }
+  .pal-2 .pc.g0 { background: #7fae6e; } .pal-2 .pc.g1 { background: #2f5d50; } .pal-2 .pc.g2 { background: #e8c86a; } .pal-2 .pc.g3 { background: #c7793f; }
+  .look-1 .pc .card { border-radius: 0; transform: rotate(1deg); }
+  .look-1 .pc .stamp { float: left; margin: -8px 34px 24px -8px; transform: rotate(-4deg); }
+  .look-1 .pc .slip { transform: rotate(1.5deg); }
+  .look-2 .pc .card { border-radius: 48px; outline: 6px dashed #e2c7ad; outline-offset: -26px; }
+  .look-2 .pc .slip { transform: none; border-radius: 20px; border: 5px solid #e0563b; }
+  /* group + top 3 pieces */
+  .pc .txt { margin: 0 0 22px; font-size: 50px; line-height: 1.3; font-weight: 600; }
+  .pc .mk { background: #ffd8c2; padding: 0 10px; border-radius: 10px; }
+  .pc .leg { border-bottom: 4px dotted #e2c7ad; padding: 26px 0; font-size: 46px; line-height: 1.25; font-weight: 600;
+             display: flex; justify-content: space-between; align-items: center; gap: 22px; }
+  .pc .leg b { font-weight: 900; white-space: nowrap; }
+  .pc .chip { font-weight: 900; font-size: 40px; padding: 6px 24px; border-radius: 999px; white-space: nowrap; }
+  .pc .chip.g { background: #1f8a8a; color: #fff4e6; } .pc .chip.ng { border: 4px solid #1f8a8a; }
+  .pc .who { font-weight: 900; line-height: .95; letter-spacing: -4px; margin: 30px 0 10px; color: #e0563b; }
   .pc .tag { position: absolute; left: 0; right: 0; bottom: 64px; text-align: center; font-weight: 800; font-size: 40px; color: #fff4e6; }
 `;
+
+// ---------- for group + top 3 wraps: the same pieces as Evidence, in postcard clothes ----------
+const STAMP_EMOJI = { OPEN: "🎁", LOUD: "📣", NOTED: "👀", FIRST: "👋", AWAKE: "🦉", ASLEEP: "😴", FILED: "🎙️", REDACTED: "🤫",
+  QUOTED: "💬", QUICK: "⚡", "CASE CLOSED": "🏆", RANKED: "🥇", LOGGED: "📞", YOU: "💛" };
+export const line = (label, right) => `<div class="leg"><span>${label}</span>${right}</div>`;
+export const chip = (text, solid = true) => `<span class="chip ${solid ? "g" : "ng"}">${esc(text)}</span>`;
+export function pcFile(i, words, { note, hero, body, stamp, emoji }) {
+  return postcard(i, words, {
+    kicker: note, stampLabel: stamp.toLowerCase(), stampValue: emoji || STAMP_EMOJI[stamp] || "💛", emojiStamp: true,
+    body: (hero ? `<p class="hero" style="font-size:${heroSize(String(hero), [300, 240, 190, 150])}px">${hero}</p>` : "") + body,
+  });
+}
 
 const slip = (words, extra = "") => `<div class="slip ${extra}"><small>${VOICES[words.voice]}</small><p>${esc(words.fortune)}</p></div>`;
 const factsRow = (facts) => `<div class="facts">${facts.map(([v, l]) => `<span><b>${v}</b>${l}</span>`).join("")}</div>`;
 
 // A postcard: colour + card + stamp + headline + (hero | letter | anything) + fortune slip
-function postcard(i, words, { kicker, stampLabel, stampValue, emojiStamp = false, body }) {
+export function postcard(i, words, { kicker, stampLabel, stampValue, emojiStamp = false, body }) {
   return `
-  <section class="pc" style="background:${grounds[i % grounds.length]}">
+  <section class="pc g${i % GROUNDS}">
     <div class="card">
       <div class="top">
         <div class="stamp"><small>${stampLabel}</small><b class="${emojiStamp ? "emoji" : ""}">${stampValue}</b></div>

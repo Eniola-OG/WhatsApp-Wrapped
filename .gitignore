@@ -3,3 +3,4 @@ private-chats/
 node_modules/
 out/
 .env
+recent-lines.json

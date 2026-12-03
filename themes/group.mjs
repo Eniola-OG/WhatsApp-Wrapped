@@ -1,15 +1,14 @@
-// themes/group.mjs — GROUP chat wraps, in the 🕵🏾‍♀️ Evidence look.
+// themes/group.mjs — GROUP chat wraps, in either style (Evidence or Postcards).
 // Each slide: (wrap, i, copy) → HTML. Words come from copy-more.mjs / ai.mjs.
 
 import { esc, num, hourLabel, dayLabel, friendly, monthBars, rank, wordOfTheYear } from "./shared.mjs";
-import { css as evidenceCss, caseFile, line, chip } from "./evidence.mjs";
 import { groupFacts } from "../copy-more.mjs";
 
-export const name = "Group";
-export const css = evidenceCss;
 
-// A little leaderboard: top few people with their numbers
-const board = (rows, unit, n = 4) => rows.slice(0, n).map((r, k) => line(`${k + 1}. ${esc(r.name)}`, `<b>${num(r.value)} ${unit}</b>`)).join("");
+// Works with either style: give it the style's page maker (file), line and chip
+export function build({ file: caseFile, line, chip }) {
+  // A little leaderboard: top few people with their numbers
+  const board = (rows, unit, n = 4) => rows.slice(0, n).map((r, k) => line(`${k + 1}. ${esc(r.name)}`, `<b>${num(r.value)} ${unit}</b>`)).join("");
 
 function cover(wrap, i, copy) {
   const f = groupFacts(wrap).cover;
@@ -125,4 +124,5 @@ function awards(wrap, i, copy) {
   });
 }
 
-export const slides = [cover, chatty, quiet, starter, owl, media, secrets, busiest, words, fast, awards];
+return [cover, chatty, quiet, starter, owl, media, secrets, busiest, words, fast, awards];
+}

@@ -1,12 +1,12 @@
-// themes/top3.mjs — YOUR TOP 3 wraps, in the 🕵🏾‍♀️ Evidence look.
+// themes/top3.mjs — YOUR TOP 3 wraps, in either style (Evidence or Postcards).
 // Here "wrap" is the Top 3 bundle from buildTop3() in copy-more.mjs.
 
 import { esc, num, friendly } from "./shared.mjs";
-import { css as evidenceCss, caseFile, line, chip } from "./evidence.mjs";
 import { top3Facts } from "../copy-more.mjs";
 
-export const name = "Top 3";
-export const css = evidenceCss;
+
+// Works with either style: give it the style's page maker (file), line and chip
+export function build({ file: caseFile, line, chip }) {
 const medals = ["🥇", "🥈", "🥉"];
 
 function cover(top, i, copy) {
@@ -89,4 +89,5 @@ function future(top, i, copy) {
   });
 }
 
-export const slides = [cover, podium, starter, replies, calls, you, months, future];
+return [cover, podium, starter, replies, calls, you, months, future];
+}

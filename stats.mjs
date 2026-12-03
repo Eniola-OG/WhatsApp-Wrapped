@@ -109,12 +109,14 @@ export function pickYear(messages) {
   return { year, messages: messages.filter((m) => m.date.getFullYear() === year) };
 }
 
-export function computeStats(allMessages) {
+export function computeStats(allMessages, nameHint = null) {
   const { year, messages } = pickYear(allMessages);
   // In a group export, system lines ("Tolu added Dami") come from the GROUP NAME. Find it, then leave it out.
-  const senders = new Set(messages.filter((m) => m.type !== "system").map((m) => m.sender));
-  const groupLine = messages.find((m) => m.type === "system" && /end-to-end encrypted/.test(m.text));
-  const groupName = senders.size > 2 && groupLine ? groupLine.sender : null;
+  // (Search the WHOLE export: the line is dated the day the group began, often years ago.)
+  const senders = new Set(allMessages.filter((m) => m.type !== "system").map((m) => m.sender));
+  const groupLine = allMessages.find((m) => m.type === "system" && /end-to-end encrypted/.test(m.text));
+  // Backup: the export's file name, e.g. "WhatsApp Chat - Petite 3.zip"
+  const groupName = senders.size > 2 ? (groupLine?.sender || nameHint) : null;
   const real = messages.filter((m) => m.type !== "system" && m.type !== "disappearing" && m.sender !== groupName);
   const people = [...new Set(real.map((m) => m.sender))];
   const chat = real.filter((m) => m.type === "text" || m.type === "media" || m.type === "deleted");
@@ -174,6 +176,8 @@ export function computeStats(allMessages) {
     }
 
     const night = mine.filter((m) => m.date.getHours() < 5).length;
+    card.morningMessages = mine.filter((m) => m.date.getHours() >= 5 && m.date.getHours() < 9).length;
+    card.weekendPct = Math.round((mine.filter((m) => [0, 6].includes(m.date.getDay())).length / Math.max(mine.length, 1)) * 100);
 
     card.messages = mine.length;
     card.sharePct = Math.round((mine.length / real.length) * 100);

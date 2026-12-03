@@ -53,6 +53,12 @@ function nextQuestion(from, w) {
   return phone.sendText(from, say.style);
 }
 
+// Groups and Top 3: ask Postcards or Evidence next
+function askStyle(from, job) {
+  waiting.set(from, { ...job, step: "style", at: Date.now() });
+  return phone.sendText(from, say.style);
+}
+
 // Write the words, draw the slides, send them in order, then delete them
 async function sendWrap(from, writeWords, data, themeName) {
   await phone.sendText(from, say.wrapping);
@@ -96,7 +102,9 @@ async function handle(message) {
       file = await phone.getFile(message.document);
       const chat = parseChat(readChatFile(file.path, message.document.filename));
       if (chat.length === 0) return phone.sendText(from, say.wrongFile);
-      const wrap = computeStats(chat);
+      // iPhone names the export "WhatsApp Chat - <name>.zip": a backup way to find a group's name
+      const nameHint = (message.document.filename || "").match(/WhatsApp Chat (?:-|with) (.+?)\.(?:zip|txt)$/i)?.[1] || null;
+      const wrap = computeStats(chat, nameHint);
       if (wrap.totals.messages < 50) return phone.sendText(from, say.tooSmall);
 
       // Collecting chats for Your Top 3
@@ -109,8 +117,7 @@ async function handle(message) {
         if (!top) { waiting.delete(from); return phone.sendText(from, say.top3NotYours); }
         if (w.wraps.length < 3) return phone.sendText(from, say.top3Got(w.wraps.length));
         await phone.sendText(from, say.top3Got(3));
-        waiting.delete(from);
-        return sendWrap(from, () => makeTop3Copy(top), top, "top3");
+        return askStyle(from, { kind: "top3", data: top });
       }
 
       // A group chat
@@ -147,10 +154,9 @@ async function handle(message) {
     const w = waiting.get(from);
     if (text !== "done") return phone.sendText(from, w.wraps.length ? say.top3Got(w.wraps.length) : say.top3Start);
     if (w.wraps.length < 2) return phone.sendText(from, say.top3NeedMore);
-    waiting.delete(from);
     const top = buildTop3(w.wraps);
-    if (!top) return phone.sendText(from, say.top3NotYours);
-    return sendWrap(from, () => makeTop3Copy(top), top, "top3");
+    if (!top) { waiting.delete(from); return phone.sendText(from, say.top3NotYours); }
+    return askStyle(from, { kind: "top3", data: top });
   }
 
   // 2c. Group chat: what kind of group?
@@ -158,9 +164,8 @@ async function handle(message) {
     const type = GROUP_TYPES[Number(text) - 1];
     if (!type) return phone.sendText(from, say.pickGroupType);
     const { wrap } = waiting.get(from);
-    waiting.delete(from);
     wrap.groupType = type.id;
-    return sendWrap(from, () => makeGroupCopy(wrap), wrap, "group");
+    return askStyle(from, { kind: "group", data: wrap });
   }
 
   // 3. They're telling us who the two people are
@@ -193,9 +198,11 @@ async function handle(message) {
     const themeName = text === "1" ? "postcards" : text === "2" ? "evidence" : null;
     if (!themeName) return phone.sendText(from, say.pick);
 
-    const { wrap } = waiting.get(from);
+    const w = waiting.get(from);
     waiting.delete(from);
-    return sendWrap(from, () => makeCopy(wrap, themeName), wrap, themeName);
+    if (w.kind === "group") return sendWrap(from, () => makeGroupCopy(w.data, themeName), w.data, `group-${themeName}`);
+    if (w.kind === "top3") return sendWrap(from, () => makeTop3Copy(w.data, themeName), w.data, `top3-${themeName}`);
+    return sendWrap(from, () => makeCopy(w.wrap, themeName), w.wrap, themeName);
   }
 
   // 5. Anything else: say hello and explain
