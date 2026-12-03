@@ -24,6 +24,6 @@ if (what === "file") {
 
 // Wrap it exactly the way Meta does, then deliver it to the bot
 const delivery = { object: "whatsapp_business_account", entry: [{ changes: [{ field: "messages", value: { messages: [message] } }] }] };
-const res = await fetch("http://localhost:3000/webhook", { method: "POST", body: JSON.stringify(delivery) })
+const res = await fetch(`http://localhost:${process.env.PORT || 3000}/webhook`, { method: "POST", body: JSON.stringify(delivery) })
   .catch(() => null);
 console.log(res?.ok ? "📱 Sent! Watch out/chat.html" : "❌ The bot isn't running. Start it with:  OFFLINE=1 node bot.mjs");

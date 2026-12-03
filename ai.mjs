@@ -6,22 +6,22 @@
 // If there's no ANTHROPIC_API_KEY, or anything goes wrong, we quietly use the
 // built-in lines from copy.mjs instead, so a wrap never fails because of AI.
 
-import { builtInCopy, factsFor, SLIDE_IDS, SLIDE_VOICE, VOICES } from "./copy.mjs";
+import { builtInCopy, factsFor, SLIDE_IDS, SLIDE_VOICE, VOICES, JAB_SLIDES, relationshipById } from "./copy.mjs";
 import { displayName } from "./themes/shared.mjs";
 
-const MODEL = "claude-haiku-5-5";
+const MODEL = process.env.WRAPPED_MODEL || "claude-sonnet-5-5"; // Sonnet writes with more feeling (~$0.02 a wrap). "claude-haiku-5-5" is ~$0.001.
 const MAX_TITLE = 48;    // characters, so headlines fit on the slide
 const MAX_FORTUNE = 130;
 
 const THEME_TONE = {
-  postcards: "SWEET and warm, like a postcard from a friend. Gentle teasing only.",
-  evidence: "CHEEKY, like a playful detective exposing the evidence. Bold teasing, never mean.",
+  postcards: "SWEET and warm, like a postcard from a friend.",
+  evidence: "CHEEKY, like a playful detective presenting the evidence, but always affectionate.",
 };
 
 const VOICE_GUIDE = {
-  playful: "playful and teasing, like a funny friend in the group chat",
-  oracle: "a dramatic Naija fortune teller: 'I see…', 'the spirits say…', 'the cowries have spoken'",
-  cookie: "a fortune cookie: short, wise-sounding, with a twist of humour",
+  playful: "a fun friend gently teasing them, always with love",
+  oracle: "a warm fortune teller making a hopeful prediction (I see…), no spirits or mysticism",
+  cookie: "a fortune cookie: short, wise-sounding, with a light happy twist",
 };
 
 // Every slide needs a title and a fortune, nothing else
@@ -47,20 +47,48 @@ function swapNames(text, from, to) {
   return out;
 }
 
-function instructions(themeName) {
-  return `You write the words for "Wrapped", a WhatsApp bot that turns a year of chat between two people into Status slides (like Spotify Wrapped).
-Your audience is Nigerian: mix clear English with light, well-known Pidgin and Naija slang (abeg, omo, wahala, una, e choke, na so, shey, gist, oya, no wahala). Most lines should be understandable to an aunty who only speaks English.
+function instructions(themeName, relText, known) {
+  return `PERSON_A and PERSON_B are ${relText}
+${known ? `This relationship is the HEART of the wrap. Every line should carry the FEELINGS and MOMENTS listed above (compassion, tenderness, nostalgia, pride, longing, whatever fits), so the wrap feels written only for this pair. Test each line: if it could be pasted into a wrap for a different relationship without changing anything, rewrite it. Always call them by their names (PERSON_A and PERSON_B), never by a relationship word. Never label the relationship: don't write "Mum", "Dad", "sister", "cousin", "bestie", "partner" or "family". The people in the chat will feel it; a stranger just sees lovely lines.` : ""}
+You write the words for "Wrapped", a WhatsApp bot that turns a year of chat between two people into Status slides (like Spotify Wrapped). People post these on their Status for friends and family, so every line must feel lovely to share.
+
+THE MOST IMPORTANT RULE: positive vibes. Whatever the numbers say, put a warm, positive spin on it. Jabs: only the 3 slides marked "jab": true get one, and it must be VERY subtle. Hide it inside a compliment, so a stranger reads the line as completely sweet and only the two people in the chat catch the meaning and smile. Never name the flaw directly (don't say "slow", "ignored", "picks up faster", "left on read", "finally"), and never use winking or teasing emojis (😉 😜 🙃 😏) because they give the jab away.
+- Too obvious: "Dami might pick up a little faster next year 😉"
+- Just right: "I see Tolu calling all through next year, and Dami getting to know that ringtone very well."
+- Too obvious: "Dami's messages are fewer, but worth the wait 😉"
+- Just right: "Tolu never runs out of things to say, and Dami never runs out of patience 💛"
+Every slide marked "jab": false is pure warmth: compliments, sweet observations or hopeful wishes, with no teasing at all.
+
+Language: clear, simple English that anyone can read. Nigerian warmth is welcome, but use Pidgin only as a rare light touch: at most a word or short phrase on 2 or 3 of the 12 slides. Never tack filler words onto the end of sentences ("oya", "abeg", "o", "shey", "na so", "wahala"). No mysticism: no spirits, cowries, oracles, destiny or prophecy talk.
 
 For EACH slide write:
-- "title": a punchy headline, at most ${MAX_TITLE} characters.
-- "fortune": one closing line in that slide's VOICE, at most ${MAX_FORTUNE} characters.
+- "title": the headline, at most ${MAX_TITLE} characters. Make it SPECIFIC to this slide's facts and usually name a person: "Tolu carried this chat 💪" is good, "Messages Report" is bad.
+- "fortune": ONE short line in that slide's voice, at most ${MAX_FORTUNE} characters.
+
+The slide already shows the numbers in big text, so the fortune must NOT repeat the stats. Give at most ONE number, and only if it helps. Make one sweet joke, compliment or hopeful prediction, not a summary.
+
+Voices:
+- playful: a fun friend gently teasing them, always with love.
+- oracle: a warm fortune teller making a hopeful prediction about next year ("I see…").
+- cookie: a fortune cookie, short and wise-sounding with a light, happy twist.
+
+Examples of the TONE only (from other chats). Never copy or rephrase these lines or their ideas (no "patience", no "ringtone"); write completely new ones for this pair:
+- (jab) {"title": "Tolu carried this chat 💪", "fortune": "Tolu brought the words, Dami brought the vibes. Fair trade."}
+- (no jab) {"title": "Fast fingers award: Kemi", "fortune": "Some chats are worth dropping everything for. This is one of them ⚡"}
+- (no jab) {"title": "Ada always says hi first", "fortune": "Whoever texts first, cares loudly. Ada cares a lot 💛"}
+- (jab) {"title": "June took a breather", "fortune": "June took a little breather. October more than made up for it."}
+- (no jab) {"title": "Na Tolu start am", "fortune": "I see a Saturday that changed everything. Tolu said hello, and the rest is history ✨"}
 
 Tone for this style: ${THEME_TONE[themeName]}
+
 Rules:
-- The two people are PERSON_A and PERSON_B. Use exactly those tokens when you mention them. They may be partners, friends, siblings or parent and child, so never assume romance and never use gendered words for them.
-- Only use numbers that appear in the facts. Never invent new facts.
-- Family-friendly: no swearing, nothing sexual, nothing about religion beyond a light "amen", no insults about looks, weight, money or tribe.
-- One or two emojis per line at most. Vary your openings; don't start every line the same way.`;
+- The two people are PERSON_A and PERSON_B. Use exactly those tokens when you mention them. They may be partners, friends, siblings, or parent and child, so never assume romance and never use he/she or gendered words like king, queen, guy or girl for them.
+- "tie": true means the two people are (almost) equal on that slide, so never say one of them did more.
+- Only use facts that appear in the slide's facts. Never invent anything, and make sure the line matches the facts.
+- Family-friendly: no swearing, nothing sexual, no remarks about looks, weight, money, tribe or religion.
+- Don't start the fortune with an emoji (the slide adds its own label). At most one emoji per line.
+- Every line must make sense on its own to someone who has never seen the chat. If a joke needs explaining, write a simpler one.
+- Vary your sentence openings across slides.`;
 }
 
 export async function makeCopy(wrap, themeName) {
@@ -74,13 +102,17 @@ export async function makeCopy(wrap, themeName) {
     const names = wrap.people.map(displayName);
     const masks = ["PERSON_A", "PERSON_B"];
     const facts = JSON.parse(swapNames(JSON.stringify(factsFor(wrap)), names, masks));
-    const slides = SLIDE_IDS.map((id) => ({ slide: id, voice: `${VOICES[SLIDE_VOICE[id]]}: ${VOICE_GUIDE[SLIDE_VOICE[id]]}`, facts: facts[id] }));
+    const slides = SLIDE_IDS.map((id) => ({ slide: id, jab: JAB_SLIDES.includes(id), voice: `${VOICES[SLIDE_VOICE[id]]}: ${VOICE_GUIDE[SLIDE_VOICE[id]]}`, facts: facts[id] }));
+
+    const rel = relationshipById(wrap.relationship);
+    const parentAt = names.indexOf(wrap.parent);
+    const relText = rel.ai.replaceAll("{parent}", masks[parentAt] ?? "").replaceAll("{child}", masks[1 - parentAt] ?? "");
 
     const response = await client.messages.create({
       model: MODEL,
       max_tokens: 8000,
-      system: instructions(themeName),
-      output_config: { effort: "low", format: { type: "json_schema", schema } },
+      system: instructions(themeName, relText, rel.id !== "skip"),
+      output_config: { effort: "medium", format: { type: "json_schema", schema } },
       messages: [{ role: "user", content: `Write the words for these ${slides.length} slides:\n${JSON.stringify(slides, null, 1)}` }],
     });
 

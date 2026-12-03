@@ -113,8 +113,8 @@ function cover(wrap, i, copy) {
 function first(wrap, i, copy) {
   const f = factsFor(wrap).first;
   return postcard(i, copy.first, {
-    kicker: "Where it all began", stampLabel: "First text", stampValue: "✉️", emojiStamp: true,
-    body: `${hero(esc(f.time))}<p class="note">${esc(f.who)} sent the very first message, on ${esc(f.when)}.</p>`,
+    kicker: `First text of ${wrap.year}`, stampLabel: "First text", stampValue: "✉️", emojiStamp: true,
+    body: `${hero(esc(f.time))}<p class="note">${esc(f.who)} sent the first message of ${wrap.year}, on ${esc(f.when)}.</p>`,
   });
 }
 
@@ -134,8 +134,8 @@ function starter(wrap, i, copy) {
   const v = versus(wrap, (c) => c.started);
   const pct = Math.round((v.topValue / wrap.totals.conversations) * 100);
   return postcard(i, copy.starter, {
-    kicker: "Who texts first?", stampLabel: "Started by them", stampValue: pct + "%",
-    body: `<p class="letter"><span class="post">FIRST<br>TEXT</span>Dear ${esc(v.other)},<br>${v.tie ? "We take turns texting first. Exactly 50/50. That's love." : `I started ${pct}% of our ${num(wrap.totals.conversations)} chats. Text first sometimes, abeg God dey.`}</p>
+    kicker: "Who texts first?", stampLabel: v.tie ? "Each of you" : `Started by ${esc(v.top)}`, stampValue: pct + "%",
+    body: `<p class="letter"><span class="post">FIRST<br>TEXT</span>Dear ${esc(v.other)},<br>${v.tie ? "We take turns saying hi first, almost exactly half each. Perfect balance." : `I started ${pct}% of our ${num(wrap.totals.conversations)} chats, and I'd happily start the next ones too.`}</p>
       <p class="sign">— ${esc(v.top)}</p>`,
   });
 }
@@ -182,7 +182,7 @@ function busiest(wrap, i, copy) {
   return postcard(i, copy.busiest, {
     kicker: "Our loudest day", stampLabel: "Messages that day", stampValue: num(t.busiestDayCount),
     body: `<p class="letter"><span class="post">${dayLabel(t.busiestDay).toUpperCase().replace(" ", "<br>")}</span>Note to self:<br>${dayLabel(t.busiestDay)} was our busiest day. We're loudest around ${hourLabel(t.busiestHour)}.</p>
-      ${factsRow([[hourLabel(t.busiestHour), "busiest hour"], [esc(t.busiestWeekday.slice(0, 3)), "favourite day"], [esc(owl.top), "night owl 🦉"]])}`,
+      ${factsRow([[hourLabel(t.busiestHour), "busiest hour"], [esc(t.busiestWeekday.slice(0, 3)), "favourite day"], owl.topValue ? [esc(owl.top), "night owl 🦉"] : ["0", "texts after midnight 😴"]])}`,
   });
 }
 

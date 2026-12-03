@@ -8,7 +8,7 @@ Wrapped turns a WhatsApp chat you choose to send us into "year in review" pictur
 
 - **We don't keep your chat.** It is read, turned into pictures, and deleted within minutes.
 - **We don't sell or share your data.** No ads, no data brokers, nobody.
-- **AI is optional.** It is only used if you say yes, and it never sees your whole chat.
+- **AI never reads your chat.** It only sees the numbers we counted, with names hidden.
 
 ## What we receive
 
@@ -23,9 +23,9 @@ When you send a chat to Wrapped, we receive:
 3. It sends the pictures back to you on WhatsApp.
 4. **The chat file is then deleted.** We do not save it to a database, and our logs never record what your messages say.
 
-## AI stories (only if you say yes)
+## AI captions
 
-If you choose AI stories, we send the AI a short sample with **names hidden** and **phone numbers, emails and links removed**, plus the numbers we counted. We use Anthropic's Claude for this. Anthropic does not use this data to train its models. If you say no, no AI is used at all.
+To write the fun headlines on your slides, we may use Anthropic's Claude. It **never sees your messages**. It only gets the numbers we counted (for example "54% of messages", "busiest day: 22 Nov", your most-used word and emoji), with **both names replaced** by "Person A" and "Person B". Anthropic does not use this data to train its models. If the AI isn't available, we use our own captions instead.
 
 ## Other people in your chat
 
@@ -44,7 +44,7 @@ Because we don't keep your chat or pictures, there is normally nothing to delete
 ## Services we use
 
 - **WhatsApp / Meta**: to receive your chat and send your pictures (Meta's own privacy policy applies to WhatsApp).
-- **Anthropic**: only for optional AI stories.
+- **Anthropic**: to write slide captions from the numbers only (no messages, no names).
 
 ## Your rights
 

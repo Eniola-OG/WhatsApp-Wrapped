@@ -101,7 +101,16 @@ const petNames = ["babe", "baby", "bby", "love", "dear", "darling", "sweetheart"
 // =====================================================================
 // THE MAIN RECIPE
 // =====================================================================
-export function computeStats(messages) {
+// Which year to wrap: the year of the last message. In January we wrap the year that just ended.
+// Long chats (2, 5, 10 years) only use that one year.
+export function pickYear(messages) {
+  const last = messages[messages.length - 1].date;
+  const year = last.getMonth() === 0 ? last.getFullYear() - 1 : last.getFullYear();
+  return { year, messages: messages.filter((m) => m.date.getFullYear() === year) };
+}
+
+export function computeStats(allMessages) {
+  const { year, messages } = pickYear(allMessages);
   const real = messages.filter((m) => m.type !== "system" && m.type !== "disappearing");
   const people = [...new Set(real.map((m) => m.sender))];
   const chat = real.filter((m) => m.type === "text" || m.type === "media" || m.type === "deleted");
@@ -217,6 +226,7 @@ export function computeStats(messages) {
 
   // ---------- the finished wrap data ----------
   return {
+    year,
     people,
     first: { sender: chat[0].sender, date: chat[0].date }, // who sent the very first message (never WHAT it said)
     range: { from: real[0].date, to: real[real.length - 1].date, totalDays, daysTalked, longestStreak: bestStreak },

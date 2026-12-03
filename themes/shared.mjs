@@ -14,11 +14,9 @@ export function esc(text) {
     .replaceAll("'", "&#39;");
 }
 
-// "𝗞 𝗬 𝗠" → "K Y M"; "Ada Obi" → "Ada"
+// "𝗞 𝗬 𝗠" → "K Y M"; "Sis Josephine" stays "Sis Josephine"
 export function displayName(name) {
-  const plain = name.normalize("NFKC").trim();
-  const first = plain.split(" ")[0];
-  return first.length > 1 ? first : plain;
+  return name.normalize("NFKC").trim(); // the full name exactly as saved in WhatsApp (fancy fonts made plain)
 }
 
 // 5163 → "5,163"
@@ -51,7 +49,7 @@ export function versus(wrap, getValue) {
     other: displayName(firstWins ? p2 : p1),
     topValue: firstWins ? v1 : v2,
     otherValue: firstWins ? v2 : v1,
-    tie: v1 === v2,
+    tie: v1 === v2 || (v1 + v2 >= 20 && Math.abs(v1 - v2) <= 0.04 * (v1 + v2)), // equal, or within 4%
   };
 }
 

@@ -26,8 +26,8 @@ export async function sendText(to, text) {
   await send(to, { type: "text", text: { body: text } });
 }
 
-// Upload the picture to WhatsApp first, then send it
-export async function sendImage(to, file) {
+// Step 1: upload a picture to WhatsApp. Gives back its id. (Can do several at once.)
+export async function uploadImage(file) {
   const form = new FormData();
   form.append("messaging_product", "whatsapp");
   form.append("type", "image/png");
@@ -35,6 +35,11 @@ export async function sendImage(to, file) {
   const res = await fetch(`${GRAPH}/${PHONE_NUMBER_ID}/media`, { method: "POST", headers: auth, body: form });
   if (!res.ok) throw new Error(`Upload failed ${res.status}: ${await res.text()}`);
   const { id } = await res.json();
+  return id;
+}
+
+// Step 2: send an uploaded picture (one at a time, so they arrive in order)
+export async function sendImage(to, id) {
   await send(to, { type: "image", image: { id } });
 }
 

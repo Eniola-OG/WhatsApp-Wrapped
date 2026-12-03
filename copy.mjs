@@ -14,7 +14,7 @@ import { displayName, num, hourLabel, dayLabel, versus, wordOfTheYear, topEmoji,
 // ---------- the three voices ----------
 export const VOICES = {
   playful: "😜 Wrapped says",
-  oracle: "🔮 The oracle sees",
+  oracle: "🔮 Fortune teller",
   cookie: "🥠 Fortune cookie",
 };
 
@@ -24,6 +24,26 @@ export const SLIDE_VOICE = {
   secrets: "playful", busiest: "cookie", words: "playful", love: "oracle", streak: "cookie", future: "oracle",
 };
 export const SLIDE_IDS = Object.keys(SLIDE_VOICE);
+
+// Only these 3 slides (far apart: slide 3, 6 and 11) get a tiny hidden jab.
+// Every other slide is pure warmth.
+export const JAB_SLIDES = ["texts", "calls", "streak"];
+
+// ---------- who the two people are to each other (the user picks one) ----------
+// "words" is what we print on slides; "ai" tells the AI how to talk about them.
+export const RELATIONSHIPS = [
+  // askWho: for mum/dad we ask which person is the parent. Nothing here is printed on the slides:
+  // "ai" only tells the AI what ANGLE to write from. {parent}/{child} become PERSON_A / PERSON_B.
+  { id: "partners", option: "Partners 💕", ai: "romantic partners. FEEL: butterflies, longing, tenderness, comfort, devotion, being each other's safe place. MOMENTS: good morning and good night texts, 'I miss you', counting the days until you see each other, late-night talks that never want to end." },
+  { id: "besties", option: "Best friends 👯", ai: "best friends. FEEL: loyalty, joy, being completely understood, hype, a little chaos. MOMENTS: 'you won't believe what just happened', being the first to know everything, laughing at things nobody else gets, showing up without being asked. No romance." },
+  { id: "siblings", option: "Sisters or brothers 👭", ai: "siblings. FEEL: deep familiarity, protectiveness, nostalgia for growing up together, teasing love, quiet pride in each other. MOMENTS: childhood memories, covering for each other, borrowing things that never come back, being each other's forever person no matter what. No romance." },
+  { id: "cousins", option: "Cousins 👨🏾‍👩🏾‍👧🏾", ai: "cousins. FEEL: belonging, fun, nostalgia for holidays and family parties, being family AND friends by choice. MOMENTS: long holiday visits as kids, gist about the whole family, finding each other first at every gathering. No romance." },
+  { id: "mum", option: "Mum & child 👩🏾‍👧🏾", askWho: "mum", ai: "a mother ({parent}) and her child ({child}). FEEL: tenderness, compassion, gratitude, a mother's gentle worry and deep pride, the child's love and the comfort of home in a chat. MOMENTS: 'have you eaten?', 'text me when you get home', advice that turns out to be right, a good morning that feels like a hug, the reassurance of knowing someone always asks after you. Any gentle jab goes to {child}. No romance." },
+  { id: "dad", option: "Dad & child 👨🏾‍👧🏾", askWho: "dad", ai: "a father ({parent}) and his child ({child}). FEEL: quiet pride, steady support, tenderness behind few words, gratitude, feeling safe. MOMENTS: 'how is work?', 'do you need anything?', short messages that mean a lot, advice given gently, always being there when it matters. Any gentle jab goes to {child}. No romance." },
+  { id: "friends", option: "Friends 🤝", ai: "friends. FEEL: warmth, ease, fun, gratitude for good company. MOMENTS: catching up, checking in, sharing the small wins. No romance." },
+  { id: "skip", option: "Skip", ai: "two people whose relationship we don't know. Keep it warm and neutral. No romance." },
+];
+export const relationshipById = (id) => RELATIONSHIPS.find((r) => r.id === id) || RELATIONSHIPS.at(-1);
 
 // ---------- the facts behind each slide (names + numbers only, never chat text) ----------
 export function factsFor(wrap) {
@@ -52,9 +72,10 @@ export function factsFor(wrap) {
   const firstWho = displayName(wrap.first.sender);
 
   return {
-    cover: { a, b, year: wrap.range.to.getFullYear(), messages: num(wrap.totals.messages), days: num(wrap.range.daysTalked), nextYear },
+    cover: { a, b, year: wrap.range.to.getFullYear(), messages: num(wrap.totals.messages), days: num(wrap.range.daysTalked), nextYear,
+},
     first: {
-      who: firstWho, other: firstWho === a ? b : a, nextYear,
+      who: firstWho, other: firstWho === a ? b : a, year: wrap.year, nextYear,
       when: wrap.first.date.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric" }),
       time: wrap.first.date.toLocaleTimeString("en-GB", { hour: "numeric", minute: "2-digit", hour12: true }).replace(" ", ""),
     },
@@ -63,11 +84,11 @@ export function factsFor(wrap) {
     replies: { fast: fast.top, slow: fast.other, fastTime: friendly(-fast.topValue), slowTime: friendly(-fast.otherValue), onRead: read.top, victim: read.other, onReadTime: friendly(read.topValue), sameSpeed: friendly(-fast.topValue) === friendly(-fast.otherValue) },
     calls: { total: num(wrap.calls.total), hours: wrap.calls.hours, longest: friendly(wrap.calls.longestCall), caller: caller.top, callerCount: num(caller.topValue), ignorer: ig.top, ignored: num(ig.topValue), nobodyIgnored: ig.topValue === 0, noCalls: wrap.calls.total === 0 },
     secrets: { deleted: num(wrap.evidence.deleted), edited: num(wrap.evidence.edited), deleter: del.top, editor: ed.top, switches: num(wrap.evidence.disappearingSwitches), clean: wrap.evidence.deleted + wrap.evidence.edited === 0 },
-    busiest: { day: dayLabel(wrap.time.busiestDay), count: num(wrap.time.busiestDayCount), hour: hourLabel(wrap.time.busiestHour), weekday: wrap.time.busiestWeekday, owl: owl.top, owlCount: num(owl.topValue) },
+    busiest: { day: dayLabel(wrap.time.busiestDay), count: num(wrap.time.busiestDayCount), hour: hourLabel(wrap.time.busiestHour), weekday: wrap.time.busiestWeekday, owl: owl.topValue ? owl.top : "nobody", owlCount: num(owl.topValue), noOwl: owl.topValue === 0 },
     words: { word: word?.word || "", wordCount: num(word?.count || 0), a, b, aEmoji: ea?.emoji || "🙂", aEmojiCount: num(ea?.count || 0), bEmoji: eb?.emoji || "🙂", bEmojiCount: num(eb?.count || 0), nextYear },
     love: { loveYou: num(sum("loveYou")), missYou: num(sum("missYou")), sorry: num(sum("sorry")), goodMornings: num(sum("goodMorning")), lover: lv.top, sorryTop: sr.top, gmTop: gm.top, noLove: sum("loveYou") === 0 },
     streak: { streak: num(wrap.range.longestStreak), daysTalked: num(wrap.range.daysTalked), totalDays: num(wrap.range.totalDays), busiestMonth: longMonth(wrap.time.busiestMonth), quietMonth: longMonth(wrap.time.quietestMonth) },
-    future: { nextYear, messages: num(wrap.totals.messages), owl: owl.top, doubleTexter: dbl.top, starter: st.top, slow: fast.other, caller: caller.top, lover: lv.top },
+    future: { nextYear, messages: num(wrap.totals.messages), owl: owl.topValue ? owl.top : "nobody", doubleTexter: dbl.top, starter: st.top, slow: fast.other, caller: caller.top, lover: lv.top },
   };
 }
 
@@ -104,72 +125,73 @@ export function predictions(wrap) {
 // (always the same pick for the same two people, so re-running gives the same slides).
 const LINES = {
   cover: {
-    titles: ["{a} × {b}: the receipts are in 🧾", "{messages} messages later…", "Una year don land 🎁"],
-    fortunes: ["Grab popcorn 🍿 Somebody is about to be exposed, and it might be you 👀",
-               "{days} days of gist, wahala and love. Swipe if you're brave 😌"],
+    titles: ["{a} & {b}: what a year 🎁", "{messages} messages later…", "Your year, wrapped 🎁"],
+    fortunes: ["{days} days of gist, laughs and everything in between. Let's relive it 💛",
+               "Grab your popcorn 🍿 It's been quite a year."],
   },
   first: {
-    titles: ["Na {who} start am", "It all started with {who}", "{who} made the first move"],
-    fortunes: ["I see it clearly: {who} texted first, and {other} has been replying ever since.",
-               "The spirits whisper: if {who} hadn't texted that {when}, none of this would exist."],
+    titles: ["{who} kicked off {year} 👋", "First text of {year}: {who}", "Na {who} start am"],
+    fortunes: ["I see {who} saying the first hello of {nextYear} too, and {other} smiling at the screen ✨",
+               "I see a year that began with {who}'s hello, and {other} very glad it did."],
   },
   texts: {
-    titles: ["{top} carried this chat 💪", "{top}, rest your thumbs abeg", "Omo, {top} can type!"],
-    tieTitles: ["Perfectly balanced. Una be twins?"],
-    fortunes: ["{other}, sending {otherCount} is not a crime… but it's not a defence either 😅",
-               "{top} sent {topCount} messages. {other}, the group project is not fair o 😂"],
+    titles: ["{top} carried this chat 💪", "{top} had a lot to say", "{top}, the chatterbox"],
+    tieTitles: ["Perfectly balanced, like true besties"],
+    fortunes: ["{top} brought the words, {other} brought the vibes. Fair trade.",
+               "{top} never runs out of things to say, and {other} never runs out of patience 💛"],
   },
   starter: {
-    titles: ["Who dey text first? Na {top}", "{top} always says hi first", "{top}: the opening act"],
-    tieTitles: ["Turns! Una dey share am equally"],
-    fortunes: ["{other} texting first brings good luck. Try it one time, e no go kill you 🥠",
-               "Whoever texts first, loves loudest. {top} started {pct}% of your chats."],
+    titles: ["{top} always says hi first", "{top}: the opening act", "Who texts first? {top}"],
+    tieTitles: ["You take turns saying hi 👋", "Hellos, split right down the middle"],
+    tieFortunes: ["Equal hellos, equal heart 💛", "Neither of you waits for the other to say hi. That's a good sign 🥠"],
+    fortunes: ["Whoever texts first, cares loudly. {top} cares a lot 💛",
+               "Every great chat starts with one brave \"hey\". This one had {conversations} of them 🥠"],
   },
   replies: {
-    titles: ["{fast} replies before you finish typing", "{onRead} and the art of \"seen\" 👀", "Fast fingers, slow fingers"],
-    fortunes: ["{onRead} once left {victim} on read for {onReadTime}. We hope it was network 🙃",
-               "{fast} replies in {fastTime}. {slow}… in {slowTime}. We see you 😏"],
+    titles: ["{fast} replies at lightning speed ⚡", "Fast fingers award: {fast}", "Always one tap away"],
+    fortunes: ["Some chats are worth dropping everything for. This is one of them ⚡",
+               "Quick replies, long conversations. That's the sign of a good chat 💛"],
   },
   calls: {
-    titles: ["Ring ring! Na {caller} again 📞", "{hours} hours of \"hello, can you hear me?\"", "{caller} no dey text. {caller} dey call."],
-    noCallsTitles: ["Calls? Una no know am 😂"],
-    fortunes: ["I see {ignorer}'s phone ringing… and ringing… {ignored} times. Pick up next year, abeg.",
-               "I see long calls ahead. The longest this year: {longest}. Charge your phones."],
-    nobodyFortunes: ["The spirits are shocked: nobody ignored a single call. Una too sweet!"],
+    titles: ["{hours} hours of talking 📞", "{caller} loves a phone call", "Texting wasn't enough, so you called"],
+    noCallsTitles: ["Strictly texts, no calls 😄"],
+    fortunes: ["I see {caller} calling all through next year, and {ignorer} getting to know that ringtone very well.",
+               "I see more long calls in your future. {ignorer}'s phone will always know who it is."],
+    nobodyFortunes: ["I see a year where every single call was answered. That's rare and beautiful 💛"],
   },
   secrets: {
-    titles: ["{deleter}, wetin you delete? 👀", "We saw \"This message was deleted\"", "Delete, edit, repeat"],
+    titles: ["Some things were better unsaid 🤫", "We saw \"This message was deleted\" 👀", "Edited for perfection ✨"],
     cleanTitles: ["Nothing to hide here 😇"],
-    fortunes: ["{deleter} deleted {deleted} messages. We don't know what they said. We just know they said it 😏",
-               "{editor} edited {edited} messages. Typo, or second thoughts? 🤔"],
-    cleanFortunes: ["Zero deleted, zero edited. Una be saints 😇"],
+    fortunes: ["Some words deserve a second look. Every message here got the care it needed ✨",
+               "{editor} edits like a perfectionist. Every word had to be just right ✨"],
+    cleanFortunes: ["Zero deleted, zero edited. What you see is what you get 😇"],
   },
   busiest: {
-    titles: ["{day}: the day una no rest", "{count} messages in ONE day?!", "The gist was HOT on {day} 🔥"],
-    fortunes: ["Whatever happened on {day}… we're not asking. But we know 🥠",
-               "The night belongs to {owl}: {owlCount} messages between midnight and 5am 🦉"],
+    titles: ["{day} was the big day 🔥", "{count} messages in one day!", "The chat was buzzing on {day}"],
+    fortunes: ["Whatever happened on {day}, it was worth {count} messages 🥠",
+               "Your best conversations happen around {hour}. Keep that time for each other."],
   },
   words: {
-    titles: ["Word of the year: “{word}”", "“{word}” ×{wordCount}. Choke!", "Una language na “{word}”"],
-    noWordTitles: ["Una no dey use many words o"],
-    fortunes: ["{a}'s keyboard is mostly {aEmoji} at this point. {b}'s? {bEmoji}. No surprises.",
-               "We're predicting “{word}” trends in {nextYear}. It's your fault 😂"],
+    titles: ["Word of the year: “{word}”", "You two said “{word}” a lot", "“{word}”, your word of the year"],
+    noWordTitles: ["Short and sweet texters"],
+    fortunes: ["{a} speaks fluent {aEmoji}. {b} answers in {bEmoji}. A perfect language 😄",
+               "“{word}” came up {wordCount} times. It's basically part of the family now 😂"],
   },
   love: {
-    titles: ["Soft life: {loveYou} \"love you\"s 🥹", "{lover} said \"love you\" the most", "Sweet talk department 💌"],
-    noLoveTitles: ["Una love dey show for action, not text 😌"],
-    fortunes: ["I see more \"I miss you\" coming. The spirits are blushing 🥹",
-               "{sorryTop} said sorry the most. Peacemaker or troublemaker? The spirits won't say 😏"],
+    titles: ["{loveYou} \"love you\"s this year 🥹", "{lover} said \"love you\" the most", "The soft side 💌"],
+    noLoveTitles: ["Love shown in actions, not words 💛"],
+    fortunes: ["I see even more \"I miss you\"s next year, and every one of them meant 💛",
+               "I see {sorryTop} as the peacemaker. Every friendship needs one."],
   },
   streak: {
-    titles: ["{streak} days straight. No off day!", "Una no dey miss a day", "Attendance: {daysTalked}/{totalDays} days"],
-    fortunes: ["Consistency is the secret. You showed up {daysTalked} days out of {totalDays} 🥠",
-               "{busiestMonth} was your loudest month. {quietMonth} was quiet… we won't ask 🤐"],
+    titles: ["{streak} days in a row!", "You showed up for each other", "{daysTalked} days of talking"],
+    fortunes: ["{quietMonth} took a little breather. {busiestMonth} more than made up for it 🥠",
+               "{quietMonth} was quiet, {busiestMonth} was loud. Every chat has its seasons 🥠"],
   },
   future: {
-    titles: ["Your {nextYear}, foretold 🔮", "Prophecy for {nextYear}", "What {nextYear} holds for una"],
-    fortunes: ["The cowries have spoken: same chat, same drama, more love. Amen? 🙏🏾",
-               "Screenshot this. We go check am next year 😌"],
+    titles: ["Your {nextYear}, foretold 🔮", "What {nextYear} holds for you two", "A peek at {nextYear}"],
+    fortunes: ["I see more gist, more laughs and the same two people. {nextYear} looks good on you ✨",
+               "Screenshot this. Let's check next year how right I was ✨"],
   },
 };
 
@@ -196,10 +218,11 @@ export function builtInCopy(wrap) {
     let titles = L.titles;
     let fortunes = L.fortunes;
     if (f.tie && L.tieTitles) titles = L.tieTitles;
+    if (f.tie && L.tieFortunes) fortunes = L.tieFortunes;
     if (f.noCalls && L.noCallsTitles) titles = L.noCallsTitles;
     if (f.nobodyIgnored && L.nobodyFortunes) fortunes = L.nobodyFortunes;
     if (f.clean && L.cleanTitles) { titles = L.cleanTitles; fortunes = L.cleanFortunes; }
-    if (f.sameSpeed) fortunes = [fortunes[0]];
+    if (f.sameSpeed || f.noOwl) fortunes = [fortunes[0]];
     if (id === "words" && !f.word) { titles = L.noWordTitles; fortunes = [fortunes[0]]; }
     if (f.noLove && L.noLoveTitles) titles = L.noLoveTitles;
     copy[id] = {

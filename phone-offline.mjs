@@ -53,10 +53,15 @@ export async function sendText(to, text) {
 }
 
 // The bot's side: "send" a picture (we copy it so it stays visible in the chat page)
-export async function sendImage(to, file) {
+export async function uploadImage(file) {
+  mkdirSync(OUTBOX, { recursive: true });
   pictureCount++;
   const name = `${pictureCount}-${basename(file)}`;
   copyFileSync(file, `${OUTBOX}/${name}`);
+  return name;
+}
+
+export async function sendImage(to, name) {
   thread.push({ fromBot: true, image: name, time: now() });
   save();
 }

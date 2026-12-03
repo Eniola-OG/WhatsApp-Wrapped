@@ -89,7 +89,7 @@ function first(wrap, i, copy) {
   return caseFile(i, copy.first, {
     title: "EXHIBIT A", note: "THE FIRST TEXT",
     hero: esc(f.time),
-    body: `<p class="txt">The first message in this chat came from <span class="mk">${esc(f.who)}</span> on ${esc(f.when)}.</p>
+    body: `<p class="txt">The first message of ${wrap.year} came from <span class="mk">${esc(f.who)}</span> on ${esc(f.when)}.</p>
       ${line("Made the first move", chip(f.who))}
       ${line("Replied ever since", chip(f.other, false))}`,
     stamp: "DAY ONE",
@@ -118,8 +118,8 @@ function starter(wrap, i, copy) {
   return caseFile(i, copy.starter, {
     title: "EXHIBIT C", note: "WHO TEXTS FIRST",
     hero: `${pct}%`,
-    body: `<p class="txt">of ${num(wrap.totals.conversations)} conversations were started by <span class="mk">${esc(s.top)}</span>.</p>
-      ${line("Always texts first", chip(s.top))}
+    body: `<p class="txt">${s.tie ? `of ${num(wrap.totals.conversations)} conversations each. <span class="mk">${esc(s.top)} and ${esc(s.other)}</span> split the hellos evenly.` : `of ${num(wrap.totals.conversations)} conversations were started by <span class="mk">${esc(s.top)}</span>.`}</p>
+      ${s.tie ? line("Texts first", chip("both, equally")) : line("Always texts first", chip(s.top))}
       ${line("Gets the last word", chip(e.top))}`,
     stamp: s.tie ? "FAIR" : "NOTED",
   });
@@ -177,7 +177,7 @@ function busiest(wrap, i, copy) {
     hero: num(t.busiestDayCount),
     body: `<p class="txt">messages on <span class="mk">${dayLabel(t.busiestDay)}</span>, your loudest day.</p>
       ${line("Busiest hour", `<b>${hourLabel(t.busiestHour)}</b>`)}
-      ${line("Night owl (12–5am)", chip(owl.top))}`,
+      ${owl.topValue ? line("Night owl (12–5am)", chip(owl.top)) : line("Favourite day", `<b>${esc(t.busiestWeekday)}</b>`)}`,
     stamp: "LOUD",
   });
 }
