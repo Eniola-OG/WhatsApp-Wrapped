@@ -7,13 +7,15 @@ import { resolve } from "node:path";
 import { fontLinks } from "./themes/shared.mjs";
 import * as postcards from "./themes/postcards.mjs";
 import * as evidence from "./themes/evidence.mjs";
+import { builtInCopy } from "./copy.mjs";
 
 const run = promisify(execFile);
 const CHROME = process.env.CHROME_PATH || "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
 export const themes = { postcards, evidence };
 
 // Make every slide of one theme. Returns the list of picture files, in order.
-export async function makePictures(wrap, themeName, folder) {
+// copy = the words for each slide (from ai.mjs). Leave it out to use the built-in lines.
+export async function makePictures(wrap, themeName, folder, copy = builtInCopy(wrap)) {
   const theme = themes[themeName];
   rmSync(folder, { recursive: true, force: true });
   mkdirSync(folder, { recursive: true });
@@ -24,7 +26,7 @@ export async function makePictures(wrap, themeName, folder) {
     const htmlFile = resolve(folder, `${number}.html`);
     const pngFile = resolve(folder, `${number}.png`);
     writeFileSync(htmlFile, `<!DOCTYPE html><html><head><meta charset="utf-8">${fontLinks}
-      <style>body{margin:0} ${theme.css}</style></head><body>${makeSlide(wrap, i)}</body></html>`);
+      <style>body{margin:0} ${theme.css}</style></head><body>${makeSlide(wrap, i, copy)}</body></html>`);
     await run(CHROME, [
       "--headless", "--disable-gpu", "--hide-scrollbars",
       "--window-size=1080,1920", "--virtual-time-budget=4000",

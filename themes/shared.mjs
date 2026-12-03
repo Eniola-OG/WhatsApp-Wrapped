@@ -70,23 +70,22 @@ export function topEmoji(card) {
   return card.topEmojis[0] ? { emoji: card.topEmojis[0][0], count: card.topEmojis[0][1] } : null;
 }
 
-// Three playful predictions for next year, worked out from this year's numbers
-export function predictions(wrap) {
-  const night = versus(wrap, (c) => c.nightMessages);
-  const dbl = versus(wrap, (c) => c.doubleTexts);
-  const ignore = versus(wrap, (c) => c.callsIgnored);
-  return [
-    { text: `${night.top} texts after midnight`, basis: `${num(night.topValue)} late-night messages`, sure: night.topValue > 20 },
-    { text: `${dbl.top} double-texts again`, basis: `${num(dbl.topValue)} double texts this year`, sure: dbl.topValue > 10 },
-    { text: `${ignore.top} picks up every call`, basis: `${num(ignore.topValue)} calls left ringing`, sure: ignore.topValue < 5 },
-  ];
-}
-
 // Messages per month as [label, count, percentOfBusiest] for little bar charts
 export function monthBars(wrap) {
   const entries = Object.entries(wrap.time.perMonth);
   const most = Math.max(...entries.map(([, c]) => c));
   return entries.map(([label, count]) => [label.split(" ")[0].slice(0, 3), count, Math.round((count / most) * 100)]);
+}
+
+// The bot's WhatsApp number, printed on every slide so friends can make their own.
+// Change it here when we move to a real number.
+export const BOT_NUMBER = "+1 555 176 2163";
+export const shareLine = `Make yours 👉 WhatsApp ${BOT_NUMBER}`;
+
+// Pick a font size for a big number so long ones still fit on the slide
+export function heroSize(text, sizes = [300, 240, 190, 150]) {
+  const n = String(text).replace(/<small.*?<\/small>/g, "").replace(/<[^>]+>/g, "").length;
+  return n <= 3 ? sizes[0] : n <= 5 ? sizes[1] : n <= 7 ? sizes[2] : sizes[3];
 }
 
 // The font links both themes need

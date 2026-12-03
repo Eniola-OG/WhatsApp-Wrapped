@@ -1,7 +1,12 @@
 // themes/postcards.mjs — the 💌 Postcards theme (warm, sweet)
-// Each slide is a function: wrap data in → HTML for ONE 1080×1920 slide out.
+// Each slide is a function: (wrap, i, copy) in → HTML for ONE 1080×1920 slide out.
+// wrap = the numbers, i = slide number, copy = the headline + fortune words (copy.mjs / ai.mjs).
+// Layouts rotate so it never feels like the same card 12 times:
+//   "hero"   → a big number          "letter" → a handwritten note with a postmark
+//   "bars"   → a little chart         "list"   → ticked predictions
 
-import { esc, displayName, num, hourLabel, dayLabel, versus, wordOfTheYear, topEmoji, predictions, monthBars, friendly } from "./shared.mjs";
+import { esc, displayName, num, hourLabel, dayLabel, versus, wordOfTheYear, topEmoji, monthBars, friendly, shareLine, heroSize } from "./shared.mjs";
+import { VOICES, factsFor, predictions } from "../copy.mjs";
 
 export const name = "Postcards";
 
@@ -10,60 +15,75 @@ const grounds = ["#ff8a5c", "#2a9d9d", "#ffb26b", "#e07a4f"];
 
 // ---------- the look ----------
 export const css = `
-  .pc { width: 1080px; height: 1920px; position: relative; overflow: hidden;
-        font-family: Archivo, sans-serif; color: #3a2218; }
+  .pc { width: 1080px; height: 1920px; position: relative; overflow: hidden; font-family: Archivo, sans-serif; color: #3a2218; }
   .pc .scene { position: absolute; inset: 0; width: 100%; height: 100%; }
   .pc .hello { position: absolute; left: 76px; right: 76px; top: 110px; }
-  .pc .hello small { display: block; font-weight: 800; font-size: 46px; }
+  .pc .hello small { display: block; font-weight: 800; font-size: 50px; }
   .pc .hello b { display: block; font-weight: 900; font-size: 300px; line-height: .9; letter-spacing: -8px; margin-top: 10px; }
-  .pc .hello em { display: block; font: 700 104px/1.05 Caveat, cursive; font-style: normal; margin-top: 20px; }
+  .pc .hello em { display: block; font: 700 110px/1.05 Caveat, cursive; font-style: normal; margin-top: 20px; }
+  .pc .hello h2 { font-weight: 900; font-size: 76px; line-height: 1.02; letter-spacing: -2px; margin: 30px 0 0; }
 
-  .pc .card { position: absolute; left: 64px; right: 64px; top: 150px; bottom: 190px; background: #fff4e6;
-              border-radius: 22px; padding: 60px; box-shadow: 0 22px 0 rgba(58,34,24,.22); display: flex; flex-direction: column; }
-  .pc .kicker { font-weight: 800; font-size: 40px; margin: 0; max-width: 560px; }
-  .pc .stamp { position: absolute; right: 60px; top: 60px; width: 260px; height: 320px; background: #1f8a8a; color: #fff4e6;
-               outline: 10px dotted #fff4e6; outline-offset: -5px; padding: 24px; display: flex; flex-direction: column; justify-content: space-between; }
+  .pc .card { position: absolute; left: 56px; right: 56px; top: 110px; bottom: 180px; background: #fff4e6;
+              border-radius: 22px; padding: 56px; box-shadow: 0 22px 0 rgba(58,34,24,.22); display: flex; flex-direction: column; }
+  .pc .top::after { content: ""; display: block; clear: both; }
+  .pc .kicker { font-weight: 800; font-size: 40px; margin: 0; color: #1f8a8a; text-transform: uppercase; letter-spacing: .04em; }
+  .pc .hl { font-weight: 900; font-size: 98px; line-height: 1.0; letter-spacing: -2.5px; margin: 18px 0 0; }
+  .pc .stamp { float: right; margin: -8px -8px 24px 34px; width: 230px; height: 280px; background: #1f8a8a; color: #fff4e6;
+               outline: 10px dotted #fff4e6; outline-offset: -5px; padding: 22px; display: flex; flex-direction: column; justify-content: space-between; transform: rotate(3deg); }
   .pc .stamp small { font-weight: 800; font-size: 28px; line-height: 1.15; }
-  .pc .stamp b { font-weight: 900; font-size: 104px; line-height: .9; letter-spacing: -3px; }
-  .pc .stamp b.emoji { font-size: 150px; letter-spacing: 0; }
-  .pc .post { position: absolute; right: 390px; top: 250px; width: 230px; height: 230px; border: 6px solid rgba(58,34,24,.5);
-              border-radius: 50%; display: grid; place-items: center; text-align: center; font: 800 28px/1.2 Archivo, sans-serif;
-              color: rgba(58,34,24,.6); transform: rotate(-12deg); }
-  .pc .msg { font: 700 82px/1.12 Caveat, cursive; margin: 470px 0 0; }
-  .pc .msg.short { margin-top: 120px; }
-  .pc .sign { font: 700 76px Caveat, cursive; margin: 24px 0 0; text-align: right; }
-  .pc .facts { margin-top: auto; display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px;
-               border-top: 4px solid #e2c7ad; padding-top: 34px; font-weight: 600; font-size: 34px; line-height: 1.2; }
-  .pc .facts b { display: block; font-weight: 900; font-size: 68px; letter-spacing: -1px; }
-  .pc .bars { display: flex; align-items: flex-end; gap: 12px; height: 300px; margin-top: 40px; }
-  .pc .bars div { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; height: 100%;
-                  font-weight: 800; font-size: 24px; gap: 10px; }
+  .pc .stamp b { font-weight: 900; font-size: 92px; line-height: .9; letter-spacing: -3px; }
+  .pc .stamp b.emoji { font-size: 140px; letter-spacing: 0; }
+  .pc .hero { font-weight: 900; line-height: .9; letter-spacing: -6px; color: #e0563b; margin: 36px 0 0; white-space: nowrap; }
+  .pc .hero small { display: block; font-size: 60px; letter-spacing: -1px; margin-top: 10px; }
+  .pc .note { font: 700 84px/1.08 Caveat, cursive; margin: 22px 0 0; }
+  .pc .post { float: right; width: 210px; height: 210px; border: 6px solid rgba(58,34,24,.45); border-radius: 50%; display: grid; place-items: center;
+              text-align: center; font: 800 26px/1.2 Archivo, sans-serif; color: rgba(58,34,24,.55); transform: rotate(-12deg); margin: 10px 0 0 20px; }
+  .pc .letter { font: 700 88px/1.08 Caveat, cursive; margin: 36px 0 0; }
+  .pc .sign { font: 700 84px Caveat, cursive; margin: 10px 0 0; text-align: right; }
+  .pc .facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin-top: 40px;
+               border-top: 4px solid #e2c7ad; padding-top: 34px; font-weight: 600; font-size: 36px; line-height: 1.2; }
+  .pc .facts b { display: block; font-weight: 900; font-size: 76px; letter-spacing: -1px; }
+  .pc .bars { display: flex; align-items: flex-end; gap: 12px; height: 380px; margin-top: 50px; }
+  .pc .bars div { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; height: 100%; font-weight: 800; font-size: 24px; gap: 10px; }
   .pc .bars i { display: block; width: 100%; background: #1f8a8a; border-radius: 8px 8px 0 0; }
-  .pc .list { list-style: none; padding: 0; margin: 50px 0 0; font: 700 72px/1.15 Caveat, cursive; }
-  .pc .list li { margin-bottom: 26px; }
-  .pc .list li::before { content: "✓ "; font: 900 52px Archivo, sans-serif; color: #1f8a8a; }
-  .pc .list small { display: block; font: 600 32px Archivo, sans-serif; color: #8a6a55; margin-left: 56px; }
-  .pc .big { font-weight: 900; font-size: 120px; line-height: .95; letter-spacing: -4px; margin: 14px 0 0; }
-  .pc .tag { position: absolute; left: 0; right: 0; bottom: 64px; text-align: center; font-weight: 800; font-size: 38px; color: #fff4e6; }
+  .pc .bars i.top { background: #e0563b; }
+  .pc .list { list-style: none; padding: 0; margin: 40px 0 0; font: 700 86px/1.05 Caveat, cursive; }
+  .pc .list li { margin-bottom: 44px; }
+  .pc .list li::before { content: "✓ "; font: 900 50px Archivo, sans-serif; color: #1f8a8a; }
+  .pc .list small { display: block; font: 600 38px Archivo, sans-serif; color: #8a6a55; margin-left: 60px; }
+  .pc .slip { margin-top: auto; background: #fff; border-top: 5px solid #e0563b; border-bottom: 5px solid #e0563b; padding: 32px 38px 38px;
+              transform: rotate(-1.5deg); box-shadow: 0 10px 0 rgba(58,34,24,.12); }
+  .pc .slip small { display: block; font-weight: 800; font-size: 36px; color: #1f8a8a; text-transform: uppercase; letter-spacing: .04em; margin-bottom: 8px; }
+  .pc .slip p { margin: 0; font-weight: 600; font-size: 56px; line-height: 1.22; }
+  .pc .cover-slip { position: absolute; left: 76px; right: 76px; bottom: 210px; margin: 0; }
+  .pc .tag { position: absolute; left: 0; right: 0; bottom: 64px; text-align: center; font-weight: 800; font-size: 40px; color: #fff4e6; }
 `;
 
-// A postcard: background colour + white card + stamp + postmark + message + facts
-function postcard(i, { kicker, stampLabel, stampValue, emojiStamp = false, postmark, body, facts }) {
+const slip = (words, extra = "") => `<div class="slip ${extra}"><small>${VOICES[words.voice]}</small><p>${esc(words.fortune)}</p></div>`;
+const factsRow = (facts) => `<div class="facts">${facts.map(([v, l]) => `<span><b>${v}</b>${l}</span>`).join("")}</div>`;
+
+// A postcard: colour + card + stamp + headline + (hero | letter | anything) + fortune slip
+function postcard(i, words, { kicker, stampLabel, stampValue, emojiStamp = false, body }) {
   return `
   <section class="pc" style="background:${grounds[i % grounds.length]}">
     <div class="card">
-      <p class="kicker">${kicker}</p>
-      <div class="stamp"><small>${stampLabel}</small><b class="${emojiStamp ? "emoji" : ""}">${stampValue}</b></div>
-      <div class="post">${postmark}</div>
+      <div class="top">
+        <div class="stamp"><small>${stampLabel}</small><b class="${emojiStamp ? "emoji" : ""}">${stampValue}</b></div>
+        <p class="kicker">${kicker}</p>
+        <h2 class="hl" style="font-size:${words.title.length > 34 ? 68 : words.title.length > 18 ? 80 : 98}px">${esc(words.title)}</h2>
+      </div>
       ${body}
-      ${facts ? `<div class="facts">${facts.map(([v, l]) => `<span><b>${v}</b>${l}</span>`).join("")}</div>` : ""}
+      ${slip(words)}
     </div>
-    <div class="tag">send your chat to Wrapped 🎁</div>
+    <div class="tag">${esc(shareLine)}</div>
   </section>`;
 }
 
+const hero = (value, label = "") =>
+  `<p class="hero" style="font-size:${heroSize(value, [260, 210, 170, 140])}px">${value}${label ? `<small> ${label}</small>` : ""}</p>`;
+
 // ---------- 1. cover ----------
-function cover(wrap) {
+function cover(wrap, i, copy) {
   const [a, b] = wrap.people.map(displayName);
   const year = wrap.range.to.getFullYear();
   return `
@@ -83,143 +103,134 @@ function cover(wrap) {
       <g fill="#3a2218"><path d="M236 330c-22-4-40 4-52 18 18-6 34-8 52-18z"/><path d="M236 330c14-16 34-20 50-14-20 2-34 8-50 14z"/><path d="M236 330c-6-20-22-32-40-34 14 10 26 20 40 34z"/><path d="M236 330c20-4 34 4 42 18-14-8-26-12-42-18z"/></g>
       <path d="M40 410h60l-6 10H48z" fill="#3a2218"/><path d="M70 410V380l22 26z" fill="#fff4e6"/>
     </svg>
-    <div class="hello"><small>Greetings from</small><b>${year}</b><em>${esc(a)} &amp; ${esc(b)}</em></div>
-    <div class="tag">send your chat to Wrapped 🎁</div>
+    <div class="hello"><small>Greetings from</small><b>${year}</b><em>${esc(a)} &amp; ${esc(b)}</em><h2>${esc(copy.cover.title)}</h2></div>
+    ${slip(copy.cover, "cover-slip")}
+    <div class="tag">${esc(shareLine)}</div>
   </section>`;
 }
 
-// ---------- 2. who texts more ----------
-function texts(wrap, i) {
+// ---------- 2. the very first message ----------
+function first(wrap, i, copy) {
+  const f = factsFor(wrap).first;
+  return postcard(i, copy.first, {
+    kicker: "Where it all began", stampLabel: "First text", stampValue: "✉️", emojiStamp: true,
+    body: `${hero(esc(f.time))}<p class="note">${esc(f.who)} sent the very first message, on ${esc(f.when)}.</p>`,
+  });
+}
+
+// ---------- 3. who texts more ----------
+function texts(wrap, i, copy) {
   const v = versus(wrap, (c) => c.messages);
   const pct = Math.round((v.topValue / wrap.totals.messages) * 100);
-  return postcard(i, {
-    kicker: "Who texts more?",
-    stampLabel: "Their share", stampValue: pct + "%",
-    postmark: "MESSAGES<br>SENT",
-    body: `<p class="msg">Dear ${esc(v.other)},<br>I sent ${num(v.topValue)} messages this year. You sent ${num(v.otherValue)}. Just saying.</p><p class="sign">— ${esc(v.top)}</p>`,
-    facts: [[num(wrap.totals.messages), "messages"], [num(wrap.totals.words), "words"], [num(wrap.totals.conversations), "chats"]],
+  return postcard(i, copy.texts, {
+    kicker: "Who texts more?", stampLabel: `${esc(v.top)}'s share`, stampValue: pct + "%",
+    body: `${hero(num(v.topValue), "messages")}<p class="note">from ${esc(v.top)}. ${esc(v.other)} sent ${num(v.otherValue)}.</p>
+      ${factsRow([[num(wrap.totals.messages), "messages"], [num(wrap.totals.words), "words"], [num(wrap.totals.conversations), "chats"]])}`,
   });
 }
 
-// ---------- 3. who starts it ----------
-function starter(wrap, i) {
+// ---------- 4. who starts it (letter) ----------
+function starter(wrap, i, copy) {
   const v = versus(wrap, (c) => c.started);
   const pct = Math.round((v.topValue / wrap.totals.conversations) * 100);
-  return postcard(i, {
-    kicker: "Who texts first?",
-    stampLabel: "Started by them", stampValue: pct + "%",
-    postmark: "FIRST<br>TEXT",
-    body: v.tie
-      ? `<p class="msg">Dear ${esc(v.other)},<br>We take turns texting first. Exactly 50/50. That's love.</p><p class="sign">— ${esc(v.top)}</p>`
-      : `<p class="msg">Dear ${esc(v.other)},<br>I started ${pct}% of our conversations. Text first sometimes, abeg God dey.</p><p class="sign">— ${esc(v.top)}</p>`,
-    facts: [[num(v.topValue), `started by ${esc(v.top)}`], [num(v.otherValue), `by ${esc(v.other)}`], [num(wrap.totals.conversations), "chats"]],
+  return postcard(i, copy.starter, {
+    kicker: "Who texts first?", stampLabel: "Started by them", stampValue: pct + "%",
+    body: `<p class="letter"><span class="post">FIRST<br>TEXT</span>Dear ${esc(v.other)},<br>${v.tie ? "We take turns texting first. Exactly 50/50. That's love." : `I started ${pct}% of our ${num(wrap.totals.conversations)} chats. Text first sometimes, abeg God dey.`}</p>
+      <p class="sign">— ${esc(v.top)}</p>`,
   });
 }
 
-// ---------- 4. reply speed ----------
-function replies(wrap, i) {
-  const fast = versus(wrap, (c) => -c.typicalReply); // smaller is faster, so flip the sign
+// ---------- 5. reply speed ----------
+function replies(wrap, i, copy) {
+  const fast = versus(wrap, (c) => -c.typicalReply);
   const slow = versus(wrap, (c) => c.longestOnRead);
-  return postcard(i, {
-    kicker: "How fast do you reply?",
-    stampLabel: `${esc(fast.top)}'s usual reply`, stampValue: friendly(-fast.topValue),
-    postmark: "REPLY<br>SPEED",
-    body: `<p class="msg">Dear ${esc(slow.top)},<br>You once left me on read for ${friendly(slow.topValue)}. I missed you the whole time.</p><p class="sign">— ${esc(slow.other)}</p>`,
-    facts: [[friendly(-fast.topValue), `${esc(fast.top)} usually`], [friendly(-fast.otherValue), `${esc(fast.other)} usually`], ["0–7am", "sleep doesn't count"]],
+  return postcard(i, copy.replies, {
+    kicker: "How fast do you reply?", stampLabel: "Fastest", stampValue: esc(fast.top),
+    body: `${hero(friendly(-fast.topValue))}<p class="note">is ${esc(fast.top)}'s usual reply. ${esc(fast.other)} usually takes ${friendly(-fast.otherValue)}.</p>
+      ${factsRow([[friendly(slow.topValue), `${esc(slow.top)}'s longest "seen"`], ["0–7am", "sleep not counted"], [num(wrap.totals.conversations), "chats"]])}`,
   });
 }
 
-// ---------- 5. calls ----------
-function calls(wrap, i) {
+// ---------- 6. calls (letter) ----------
+function calls(wrap, i, copy) {
   const ig = versus(wrap, (c) => c.callsIgnored);
-  return postcard(i, {
-    kicker: "Ring ring",
-    stampLabel: "Hours on calls", stampValue: wrap.calls.hours,
-    postmark: "ON THE<br>LINE",
-    body: `<p class="msg">Dear ${esc(ig.top)},<br>I called and you let it ring ${num(ig.topValue)} times. Still, I'd call again.</p><p class="sign">— ${esc(ig.other)}</p>`,
-    facts: [[num(wrap.calls.total), "calls"], [friendly(wrap.calls.longestCall), "longest call"], [num(ig.otherValue), `ignored by ${esc(ig.other)}`]],
+  const [a, b] = wrap.people.map(displayName);
+  const letter = ig.topValue === 0
+    ? `Dear ${esc(b)},<br>${num(wrap.calls.total)} calls and you picked up every single one. Who does that? 🥹</p><p class="sign">— ${esc(a)}`
+    : `Dear ${esc(ig.top)},<br>I called and you let it ring ${num(ig.topValue)} times. Still, I'd call again.</p><p class="sign">— ${esc(ig.other)}`;
+  return postcard(i, copy.calls, {
+    kicker: "Ring ring", stampLabel: "Hours on calls", stampValue: wrap.calls.hours,
+    body: `<p class="letter"><span class="post">ON THE<br>LINE</span>${letter}</p>
+      ${factsRow([[num(wrap.calls.total), "calls"], [friendly(wrap.calls.longestCall), "longest call"], [num(wrap.calls.missed), "missed"]])}`,
   });
 }
 
-// ---------- 6. little secrets ----------
-function secrets(wrap, i) {
+// ---------- 7. little secrets ----------
+function secrets(wrap, i, copy) {
   const e = wrap.evidence;
-  return postcard(i, {
-    kicker: "Some things stay between us",
-    stampLabel: "Edited after sending", stampValue: num(e.edited),
-    postmark: "SEALED<br>WITH A<br>SECRET",
-    body: `<p class="msg">Dear diary,<br>${num(e.deleted)} messages deleted. ${num(e.edited)} edited.${e.disappearingSwitches ? ` Disappearing messages switched ${num(e.disappearingSwitches)} times.` : ""} We'll never tell.</p>`,
-    facts: [[num(e.deleted), "deleted"], [num(e.edited), "edited"], [num(e.disappearingSwitches), "disappearing switches"]],
+  return postcard(i, copy.secrets, {
+    kicker: "Some things stay between us", stampLabel: "Sealed", stampValue: "🤫", emojiStamp: true,
+    body: `${hero(num(e.deleted + e.edited), "secrets")}<p class="note">messages deleted or edited. We'll never tell.</p>
+      ${factsRow([[num(e.deleted), "deleted"], [num(e.edited), "edited"], [num(e.disappearingSwitches), "disappearing switches"]])}`,
   });
 }
 
-// ---------- 7. busiest moments ----------
-function busiest(wrap, i) {
+// ---------- 8. busiest moments (letter) ----------
+function busiest(wrap, i, copy) {
   const t = wrap.time;
-  return postcard(i, {
-    kicker: "Our loudest day",
-    stampLabel: "Messages that day", stampValue: num(t.busiestDayCount),
-    postmark: dayLabel(t.busiestDay).toUpperCase().replace(" ", "<br>"),
-    body: `<p class="msg">Dear ${dayLabel(t.busiestDay)},<br>You were our busiest day: ${num(t.busiestDayCount)} messages. We're usually loudest around ${hourLabel(t.busiestHour)}.</p>`,
-    facts: [[hourLabel(t.busiestHour), "busiest hour"], [esc(t.busiestWeekday), "favourite day"], [num(t.busiestHourCount), "msgs that hour"]],
+  const owl = versus(wrap, (c) => c.nightMessages);
+  return postcard(i, copy.busiest, {
+    kicker: "Our loudest day", stampLabel: "Messages that day", stampValue: num(t.busiestDayCount),
+    body: `<p class="letter"><span class="post">${dayLabel(t.busiestDay).toUpperCase().replace(" ", "<br>")}</span>Note to self:<br>${dayLabel(t.busiestDay)} was our busiest day. We're loudest around ${hourLabel(t.busiestHour)}.</p>
+      ${factsRow([[hourLabel(t.busiestHour), "busiest hour"], [esc(t.busiestWeekday.slice(0, 3)), "favourite day"], [esc(owl.top), "night owl 🦉"]])}`,
   });
 }
 
-// ---------- 8. emojis & words ----------
-function words(wrap, i) {
+// ---------- 9. emojis & words ----------
+function words(wrap, i, copy) {
   const [p1, p2] = wrap.people;
   const e1 = topEmoji(wrap.person[p1]);
   const e2 = topEmoji(wrap.person[p2]);
   const w = wordOfTheYear(wrap);
-  return postcard(i, {
-    kicker: "In our own words",
-    stampLabel: `${esc(displayName(p1))}'s emoji`, stampValue: e1 ? e1.emoji : "🙂", emojiStamp: true,
-    postmark: "WORD OF<br>THE YEAR",
-    body: `<p class="msg">${w ? `Our word of the year: “${esc(w.word)}”, ${num(w.count)} times.` : "We kept it short this year."}<br>${e2 ? `${esc(displayName(p2))}'s emoji: ${e2.emoji} ×${num(e2.count)}` : ""}</p>`,
-    facts: [[e1 ? num(e1.count) : 0, `${esc(displayName(p1))}'s ${e1 ? e1.emoji : "emoji"}`], [e2 ? num(e2.count) : 0, `${esc(displayName(p2))}'s ${e2 ? e2.emoji : "emoji"}`], [num(wrap.totals.words), "words"]],
+  return postcard(i, copy.words, {
+    kicker: "In our own words", stampLabel: `${esc(displayName(p1))}'s emoji`, stampValue: e1 ? e1.emoji : "🙂", emojiStamp: true,
+    body: `${w ? hero(`×${num(w.count)}`) + `<p class="note">“${esc(w.word)}”, our word of the year.</p>` : ""}
+      ${factsRow([[e1 ? `${e1.emoji}` : "–", `${esc(displayName(p1))}, ×${e1 ? num(e1.count) : 0}`], [e2 ? `${e2.emoji}` : "–", `${esc(displayName(p2))}, ×${e2 ? num(e2.count) : 0}`], [num(wrap.totals.words), "words"]])}`,
   });
 }
 
-// ---------- 9. love words ----------
-function love(wrap, i) {
-  const [p1, p2] = wrap.people.map((p) => wrap.person[p]);
-  const sum = (k) => p1.phrases[k] + p2.phrases[k];
+// ---------- 10. love words (letter) ----------
+function love(wrap, i, copy) {
+  const [c1, c2] = wrap.people.map((p) => wrap.person[p]);
+  const sum = (k) => c1.phrases[k] + c2.phrases[k];
   const lv = versus(wrap, (c) => c.phrases.loveYou);
-  return postcard(i, {
-    kicker: "The soft side",
-    stampLabel: "I love you", stampValue: "×" + num(sum("loveYou")),
-    postmark: "WITH<br>LOVE",
-    body: `<p class="msg">“I love you” ${num(sum("loveYou"))} times, “I miss you” ${num(sum("missYou"))}, “sorry” ${num(sum("sorry"))}.<br>${lv.tie ? "Said equally. Cute." : `${esc(lv.top)} said it more.`}</p>`,
-    facts: [[num(sum("goodMorning")), "good mornings"], [num(sum("goodNight")), "good nights"], [num(sum("laughing")), "laughs"]],
+  return postcard(i, copy.love, {
+    kicker: "The soft side", stampLabel: "Love you", stampValue: "×" + num(sum("loveYou")),
+    body: `<p class="letter"><span class="post">WITH<br>LOVE</span>“Love you” ×${num(sum("loveYou"))}<br>“Miss you” ×${num(sum("missYou"))}<br>“Sorry” ×${num(sum("sorry"))}</p>
+      <p class="sign">${lv.tie ? "said equally. Cute." : `— mostly ${esc(lv.top)}`}</p>
+      ${factsRow([[num(sum("goodMorning")), "good mornings"], [num(sum("goodNight")), "good nights"], [num(sum("laughing")), "laughs 😂"]])}`,
   });
 }
 
-// ---------- 10. streak ----------
-function streak(wrap, i) {
+// ---------- 11. streak & months ----------
+function streak(wrap, i, copy) {
   const r = wrap.range;
   const bars = monthBars(wrap);
-  return postcard(i, {
-    kicker: "Day after day",
-    stampLabel: "Longest streak (days)", stampValue: num(r.longestStreak),
-    postmark: "EVERY<br>DAY",
-    body: `<p class="msg">We talked on ${num(r.daysTalked)} of ${num(r.totalDays)} days.</p>
-      <div class="bars">${bars.map(([m, , pct]) => `<div><i style="height:${Math.max(pct, 2)}%"></i>${m}</div>`).join("")}</div>`,
-    facts: null,
+  return postcard(i, copy.streak, {
+    kicker: "Day after day", stampLabel: "Days talked", stampValue: num(r.daysTalked),
+    body: `${hero(num(r.longestStreak), "days in a row")}
+      <div class="bars">${bars.map(([m, , pct]) => `<div><i class="${pct === 100 ? "top" : ""}" style="height:${Math.max(pct, 2)}%"></i>${m}</div>`).join("")}</div>`,
   });
 }
 
-// ---------- 11. postcard from the future ----------
-function future(wrap, i) {
+// ---------- 12. postcard from the future ----------
+function future(wrap, i, copy) {
   const year = wrap.range.to.getFullYear() + 1;
-  return postcard(i, {
-    kicker: "Postcard from the future",
-    stampLabel: "Next stop", stampValue: year,
-    postmark: "SEE YOU<br>SOON",
-    body: `<p class="big" style="margin-top:400px">See you in ${year}</p>
-      <ul class="list">${predictions(wrap).map((p) => `<li>${esc(p.text)}${p.sure ? "" : ". Maybe."}<small>based on ${esc(p.basis)}</small></li>`).join("")}</ul>`,
-    facts: null,
+  return postcard(i, copy.future, {
+    kicker: "Postcard from the future", stampLabel: "Next stop", stampValue: year,
+    body: `<ul class="list">${predictions(wrap).map((p) => `<li>${esc(p.text)}<small>${p.sure ? "certain" : "likely"}, ${esc(p.basis)}</small></li>`).join("")}</ul>`,
   });
 }
 
-// The slides, in order
-export const slides = [cover, texts, starter, replies, calls, secrets, busiest, words, love, streak, future];
+// The slides, in order (same order as SLIDE_VOICE in copy.mjs)
+export const slides = [cover, first, texts, starter, replies, calls, secrets, busiest, words, love, streak, future];

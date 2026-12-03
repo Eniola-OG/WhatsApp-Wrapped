@@ -18,9 +18,8 @@ It should work for **anyone**, including a mum, an aunt or a child, and for **an
 | Decision | Choice | Why |
 |---|---|---|
 | Main channel | **WhatsApp bot**: our own small Node server (`bot.mjs`) + WhatsApp Cloud API. **n8n dropped** (2 Dec): trial ending, and it can't run Chrome for the pictures | Easiest for non-tech people: they never leave WhatsApp |
-| Money (decided 2 Dec) | **Users never pay.** Testing phase: **no card on Meta**, so paid messages just fail and there's no bill. 1,000 free bot messages/month ≈ 75 wraps. If it takes off: switch to sending one link, or move to the free website | Service replies cost ~$0.0067 each after 1,000/month since 1 Oct 2026 |
+| Money (decided 2 Dec) | **Users never pay.** Testing phase: **no card on Meta**, so paid messages just fail and there's no bill. 1,000 free bot messages/month ≈ 75 wraps. If it takes off: switch to sending one link | Service replies cost ~$0.0067 each after 1,000/month since 1 Oct 2026 |
 | Hosting while testing | Bot runs on Eniola's Mac + free Cloudflare quick tunnel | Free; the tunnel URL changes every restart, so update it in Meta |
-| Fallback channel | Website (later) | For people who prefer the chat to stay on their phone |
 | Build phone number | Meta's free **test number** first (up to 5 recipients) | Start without waiting for approval |
 | AI stories | Optional, with permission. **Claude Haiku 5.5**, about $0.001/wrap, **$5 prepaid credits, auto-reload OFF** (stops when used up) | Depth like Segun's Clay Club wrap, without forcing it or surprise bills |
 | Data | Never stored; chat deleted right after the wrap is made | Trust is the product |
@@ -149,14 +148,14 @@ Rotate between three voices across the slides:
 | 2 | **Stats engine**: counts, reply times, starters, calls, deletes, heatmap, turning point | ✅ done (turning point later) |
 | 3 | **Slides**: designs rendered to Status-sized images (1080×1920) | ✅ done: 11 slides × 2 themes, `node render.mjs` |
 | 4 | **Meta developer account + test number** | ✅ app "Wrapped Bot", test number +1 555 176 2163, Hello World received 2 Dec |
-| 5 | **Bot (`bot.mjs`)**: built OFFLINE on 3 Dec (pretend WhatsApp: `OFFLINE=1 node bot.mjs` + `node simulate.mjs …`, chat shown in out/chat.html). Real WhatsApp testing paused: 2 tester accounts (main + new SIM) were put in review right after messaging the test number. Cause unknown; investigate before any real users. Flow: receive file → reader → stats → slides → send images back → delete | |
+| 5 | **Bot (`bot.mjs`)**: ✅ REAL bot replied on WhatsApp, 3 Dec (personal account). Fixes that got it working: (1) Meta is blocked on Eniola's internet, so the bot needs the **Windscribe desktop app** (whole Mac), not just the Chrome VPN; (2) the WhatsApp account had to be subscribed to the Wrapped Bot app (`POST /{WABA}/subscribed_apps`); (3) permanent system-user token; (4) .env needs WHATSAPP_TOKEN, PHONE_NUMBER_ID, VERIFY_TOKEN. Built OFFLINE first on 3 Dec (pretend WhatsApp: `OFFLINE=1 node bot.mjs` + `node simulate.mjs …`, chat shown in out/chat.html). Real WhatsApp testing paused: 2 tester accounts (main + new SIM) were put in review right after messaging the test number. Cause unknown; investigate before any real users. Flow: receive file → reader → stats → slides → send images back → delete | |
 | 6 | **Guess-then-reveal** conversation in the bot | |
 | 7 | **AI layer**: opt-in, scrubbed, titles, storylines, verdict | |
 | 8 | Group chat mode + awards | |
 | 9 | Multi-chat "Your WhatsApp Year" | |
 | 10 | Merge both phones' exports | |
 | 11 | Real phone number (Meta approval) + launch on Status | |
-| 12 | Website fallback | |
+| 12 | ~~Website fallback~~ dropped (3 Dec): WhatsApp bot only | |
 
 ## Test data notes
 

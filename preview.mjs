@@ -7,9 +7,11 @@ import { computeStats } from "./stats.mjs";
 import { fontLinks } from "./themes/shared.mjs";
 import * as postcards from "./themes/postcards.mjs";
 import * as evidence from "./themes/evidence.mjs";
+import { builtInCopy } from "./copy.mjs";
 
 const file = process.argv[2] || "private-chats/main-chat.txt";
 const wrap = computeStats(parseChat(readFileSync(file, "utf8")));
+const copy = builtInCopy(wrap);
 
 // The styles a user can choose from (the bot will ask "Reply 1 or 2")
 const themes = [
@@ -19,7 +21,7 @@ const themes = [
 
 // Build every slide for every style
 const groups = themes.map(({ id, theme }) => {
-  const slides = theme.slides.map((makeSlide, i) => makeSlide(wrap, i));
+  const slides = theme.slides.map((makeSlide, i) => makeSlide(wrap, i, copy));
   return `<div class="group" id="${id}">${slides.map((s) => `<div class="frame">${s}</div>`).join("\n")}</div>`;
 });
 

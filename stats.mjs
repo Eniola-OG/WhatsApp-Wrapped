@@ -74,7 +74,12 @@ const boring = new Set(
   ("the a an and or but to of in on at for with is are was were be been am i you he she it we they " +
    "me my your his her its our their this that these those so if not no yes do did does have has had " +
    "will would can could just what when where who how why there here from by as up out then than " +
-   "im i'm its it's dont don't u ur ok okay oh").split(" ")
+   "im i'm its it's dont don't u ur ok okay oh too also very really like get got going know want see say said " +
+   "one all been more some any now about yeah yea lol lmao haha hmm hmmm ooo " +
+   "good morning night afternoon evening send sent love miss thanks thank please pls well time today tomorrow " +
+   "day back home coming call called ate eat let need think much way still sure "+
+   // Pidgin / everyday fillers (not interesting enough to be a "word of the year")
+   "dey na abi sha sef wey don make una wan go come fit even still wetin dem ehn ehen nah").split(" ")
 );
 function wordsIn(text) {
   return text.toLowerCase().replace(/https?:\/\/\S+/g, "")
@@ -200,6 +205,12 @@ export function computeStats(messages) {
     else streak = 0;
   }
 
+  // ---------- months: loudest and quietest ----------
+  const months = Object.entries(perMonth); // in date order
+  const middle = months.length > 2 ? months.slice(1, -1) : months; // first/last months are usually half-months
+  const busiestMonth = months.reduce((a, b) => (b[1] > a[1] ? b : a))[0];
+  const quietestMonth = middle.reduce((a, b) => (b[1] < a[1] ? b : a))[0];
+
   // ---------- calls & evidence ----------
   const callSeconds = calls.reduce((t, m) => t + m.seconds, 0);
   const longestCall = calls.reduce((most, m) => Math.max(most, m.seconds), 0);
@@ -207,6 +218,7 @@ export function computeStats(messages) {
   // ---------- the finished wrap data ----------
   return {
     people,
+    first: { sender: chat[0].sender, date: chat[0].date }, // who sent the very first message (never WHAT it said)
     range: { from: real[0].date, to: real[real.length - 1].date, totalDays, daysTalked, longestStreak: bestStreak },
     totals: { messages: real.length, conversations, words: people.reduce((t, p) => t + person[p].words, 0) },
     person,
@@ -218,6 +230,8 @@ export function computeStats(messages) {
       busiestWeekday: biggest(perWeekday),
       perMonth,
       perDay,
+      busiestMonth,
+      quietestMonth,
     },
     calls: { total: calls.length, hours: Number((callSeconds / 3600).toFixed(1)), longestCall, missed: calls.filter((m) => m.missed).length },
     evidence: {

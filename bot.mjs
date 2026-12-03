@@ -7,6 +7,7 @@ import { execFileSync } from "node:child_process";
 import { parseChat } from "./reader.mjs";
 import { computeStats } from "./stats.mjs";
 import { makePictures } from "./pictures.mjs";
+import { makeCopy } from "./ai.mjs";
 import { displayName, num } from "./themes/shared.mjs";
 
 const PORT = 3000;
@@ -92,8 +93,9 @@ async function handle(message) {
     waiting.delete(from);
     await phone.sendText(from, say.wrapping);
     const folder = `out/bot/${Date.now()}`;
-    console.log(`🎨 Making ${themeName} pictures…`);
-    const pictures = await makePictures(wrap, themeName, folder);
+    const { copy, source } = await makeCopy(wrap, themeName); // the words (AI, or built-in if AI is off)
+    console.log(`🎨 Making ${themeName} pictures… words: ${source}`);
+    const pictures = await makePictures(wrap, themeName, folder, copy);
     for (const picture of pictures) await phone.sendImage(from, picture);
     rmSync(folder, { recursive: true, force: true }); // pictures sent, delete them
     console.log(`✓ Sent ${pictures.length} pictures`);
