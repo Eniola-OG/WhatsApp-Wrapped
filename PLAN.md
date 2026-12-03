@@ -17,10 +17,12 @@ It should work for **anyone**, including a mum, an aunt or a child, and for **an
 
 | Decision | Choice | Why |
 |---|---|---|
-| Main channel | **WhatsApp bot** (n8n + WhatsApp Cloud API) | Easiest for non-tech people: they never leave WhatsApp |
+| Main channel | **WhatsApp bot**: our own small Node server (`bot.mjs`) + WhatsApp Cloud API. **n8n dropped** (2 Dec): trial ending, and it can't run Chrome for the pictures | Easiest for non-tech people: they never leave WhatsApp |
+| Money (decided 2 Dec) | **Users never pay.** Testing phase: **no card on Meta**, so paid messages just fail and there's no bill. 1,000 free bot messages/month ≈ 75 wraps. If it takes off: switch to sending one link, or move to the free website | Service replies cost ~$0.0067 each after 1,000/month since 1 Oct 2026 |
+| Hosting while testing | Bot runs on Eniola's Mac + free Cloudflare quick tunnel | Free; the tunnel URL changes every restart, so update it in Meta |
 | Fallback channel | Website (later) | For people who prefer the chat to stay on their phone |
 | Build phone number | Meta's free **test number** first (up to 5 recipients) | Start without waiting for approval |
-| AI stories | Optional, with permission | Depth like Segun's Clay Club wrap, without forcing it |
+| AI stories | Optional, with permission. **Claude Haiku 5.5**, about $0.001/wrap, **$5 prepaid credits, auto-reload OFF** (stops when used up) | Depth like Segun's Clay Club wrap, without forcing it or surprise bills |
 | Data | Never stored; chat deleted right after the wrap is made | Trust is the product |
 | Price | **Free** | Almost every competitor puts things behind a paywall (see below) |
 
@@ -142,12 +144,12 @@ Rotate between three voices across the slides:
 
 | # | Step | Status |
 |---|---|---|
-| 0 | Project folder, .gitignore, test chat | in progress |
-| 1 | **Chat reader**: auto-detects date formats (D/M vs M/D, 12h/24h), hidden characters, multi-line messages, media/call/system lines | next |
-| 2 | **Stats engine**: counts, reply times, starters, calls, deletes, heatmap, turning point | |
-| 3 | **Slides**: designs rendered to Status-sized images (1080×1920) | |
-| 4 | **Meta developer account + test number** | |
-| 5 | **n8n bot**: receive file → reader → stats → slides → send images back → delete | |
+| 0 | Project folder, .gitignore, test chat | ✅ done |
+| 1 | **Chat reader**: auto-detects date formats (D/M vs M/D, 12h/24h), hidden characters, multi-line messages, media/call/system lines | ✅ done |
+| 2 | **Stats engine**: counts, reply times, starters, calls, deletes, heatmap, turning point | ✅ done (turning point later) |
+| 3 | **Slides**: designs rendered to Status-sized images (1080×1920) | ✅ done: 11 slides × 2 themes, `node render.mjs` |
+| 4 | **Meta developer account + test number** | ✅ app "Wrapped Bot", test number +1 555 176 2163, Hello World received 2 Dec |
+| 5 | **Bot (`bot.mjs`)**: receive file → reader → stats → slides → send images back → delete | |
 | 6 | **Guess-then-reveal** conversation in the bot | |
 | 7 | **AI layer**: opt-in, scrubbed, titles, storylines, verdict | |
 | 8 | Group chat mode + awards | |
