@@ -53,6 +53,15 @@ export function versus(wrap, getValue) {
   };
 }
 
+// Everyone ranked on one number, biggest first: [{ name, value }]. (For groups and Top 3.)
+// min = only people who sent at least this many messages.
+export function rank(wrap, getValue, min = 1) {
+  return wrap.people
+    .filter((p) => wrap.person[p].messages >= min)
+    .map((p) => ({ name: displayName(p), value: getValue(wrap.person[p]) }))
+    .sort((a, b) => b.value - a.value);
+}
+
 // The single most-used word across both people
 export function wordOfTheYear(wrap) {
   const totals = {};

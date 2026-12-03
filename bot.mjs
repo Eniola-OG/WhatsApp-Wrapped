@@ -7,8 +7,9 @@ import { execFileSync } from "node:child_process";
 import { parseChat } from "./reader.mjs";
 import { computeStats } from "./stats.mjs";
 import { makePictures, inBatches } from "./pictures.mjs";
-import { makeCopy } from "./ai.mjs";
+import { makeCopy, makeGroupCopy, makeTop3Copy } from "./ai.mjs";
 import { RELATIONSHIPS } from "./copy.mjs";
+import { GROUP_TYPES, buildTop3 } from "./copy-more.mjs";
 import { displayName, num } from "./themes/shared.mjs";
 
 const PORT = Number(process.env.PORT) || 3000;
@@ -20,7 +21,8 @@ const { VERIFY_TOKEN } = process.env;
 const say = {
   welcome:
     "Hi! 👋 I'm Wrapped 🎁\n\nSend me a WhatsApp chat and I'll turn your year into Status slides.\n\n" +
-    "How: open the chat → tap the name at the top → Export Chat → Without Media → share it here.",
+    "How: open the chat → tap the name at the top → Export Chat → Without Media → share it here.\n\n" +
+    "👥 Group chats work too.\n🏆 Want YOUR year with your top 3 people? Text me: top 3",
   gotIt: (a, b, n, year) =>
     `Got it! 🎁 ${num(n)} messages between ${a} & ${b} in ${year}.\n\nWho are ${a} & ${b} to each other?\n` +
     RELATIONSHIPS.map((r, n) => `${n + 1}. ${r.option}`).join("\n") + "\n\nReply with a number.",
@@ -32,7 +34,15 @@ const say = {
   pick: "Reply 1 for 💌 Postcards or 2 for 🕵🏾‍♀️ Evidence.",
   wrongFile: "Hmm, that doesn't look like a WhatsApp chat 🤔 Use Export Chat → Without Media, then share it here.",
   tooSmall: "That chat is a bit too short to wrap 😅 Try one with at least 50 messages.",
-  group: "Group chats are coming soon 👀 For now, send me a chat between two people.",
+  groupGot: (name, members, n, year) =>
+    `Got it! 🎁 ${num(n)} messages from ${members} people in "${name}" in ${year}.\n\nWhat kind of group is it?\n` +
+    GROUP_TYPES.map((t, n) => `${n + 1}. ${t.option}`).join("\n") + "\n\nReply with a number.",
+  pickGroupType: `Reply with a number from 1 to ${GROUP_TYPES.length} 🙂`,
+  top3Start: "🏆 Your Top 3!\n\nSend me your chats with your 3 favourite people, one after the other (one-to-one chats, not groups).\n\nSame steps: open the chat → tap the name → Export Chat → Without Media → share it here.",
+  top3Got: (n) => `Got chat ${n} of 3 ✅` + (n === 1 ? "\n\nSend the next one 👀" : n === 2 ? "\n\nSend the 3rd one, or reply DONE to wrap with 2." : ""),
+  top3NeedMore: "Send me at least 2 chats first, then reply DONE 🙂",
+  top3NoGroups: "For Top 3, send one-to-one chats only, not groups 🙂",
+  top3NotYours: "Hmm, I couldn't find one person who is in all these chats 🤔 Make sure they're all YOUR chats, then text top 3 to start again.",
   deleted: "Done ✅ I've forgotten everything about your chat.",
   oops: "Sorry, something went wrong on my side 😓 Please try again in a minute.",
 };
@@ -41,6 +51,20 @@ const say = {
 function nextQuestion(from, w) {
   w.step = "style";
   return phone.sendText(from, say.style);
+}
+
+// Write the words, draw the slides, send them in order, then delete them
+async function sendWrap(from, writeWords, data, themeName) {
+  await phone.sendText(from, say.wrapping);
+  const folder = `out/bot/${Date.now()}`;
+  const { copy, source } = await writeWords(); // the words (AI, or built-in if AI is off)
+  console.log(`🎨 Making ${themeName} pictures… words: ${source}`);
+  const pictures = await makePictures(data, themeName, folder, copy);
+  const uploaded = await inBatches(pictures, 4, (picture) => phone.uploadImage(picture)); // 4 uploads at a time
+  for (const id of uploaded) await phone.sendImage(from, id); // then send them in order
+  rmSync(folder, { recursive: true, force: true }); // pictures sent, delete them
+  console.log(`✓ Sent ${pictures.length} pictures`);
+  return phone.sendText(from, say.done);
 }
 
 // ---------- what we remember while a wrap is in progress ----------
@@ -73,8 +97,28 @@ async function handle(message) {
       const chat = parseChat(readChatFile(file.path, message.document.filename));
       if (chat.length === 0) return phone.sendText(from, say.wrongFile);
       const wrap = computeStats(chat);
-      if (wrap.people.length > 2) return phone.sendText(from, say.group);
       if (wrap.totals.messages < 50) return phone.sendText(from, say.tooSmall);
+
+      // Collecting chats for Your Top 3
+      const w = waiting.get(from);
+      if (w?.step === "top3") {
+        if (wrap.people.length > 2) return phone.sendText(from, say.top3NoGroups);
+        w.wraps.push(wrap);
+        w.at = Date.now();
+        const top = buildTop3(w.wraps);
+        if (!top) { waiting.delete(from); return phone.sendText(from, say.top3NotYours); }
+        if (w.wraps.length < 3) return phone.sendText(from, say.top3Got(w.wraps.length));
+        await phone.sendText(from, say.top3Got(3));
+        waiting.delete(from);
+        return sendWrap(from, () => makeTop3Copy(top), top, "top3");
+      }
+
+      // A group chat
+      if (wrap.people.length > 2) {
+        waiting.set(from, { wrap, at: Date.now(), step: "grouptype" });
+        return phone.sendText(from, say.groupGot(wrap.groupName || "your group", wrap.people.length, wrap.totals.messages, wrap.year));
+      }
+
       waiting.set(from, { wrap, at: Date.now(), step: "relationship" });
       const [a, b] = wrap.people.map(displayName);
       return phone.sendText(from, say.gotIt(a, b, wrap.totals.messages, wrap.year));
@@ -92,6 +136,31 @@ async function handle(message) {
   if (text === "delete") {
     waiting.delete(from);
     return phone.sendText(from, say.deleted);
+  }
+
+  // 2b. Your Top 3
+  if (text === "top 3" || text === "top3" || text === "top three") {
+    waiting.set(from, { step: "top3", wraps: [], at: Date.now() });
+    return phone.sendText(from, say.top3Start);
+  }
+  if (waiting.get(from)?.step === "top3") {
+    const w = waiting.get(from);
+    if (text !== "done") return phone.sendText(from, w.wraps.length ? say.top3Got(w.wraps.length) : say.top3Start);
+    if (w.wraps.length < 2) return phone.sendText(from, say.top3NeedMore);
+    waiting.delete(from);
+    const top = buildTop3(w.wraps);
+    if (!top) return phone.sendText(from, say.top3NotYours);
+    return sendWrap(from, () => makeTop3Copy(top), top, "top3");
+  }
+
+  // 2c. Group chat: what kind of group?
+  if (waiting.get(from)?.step === "grouptype") {
+    const type = GROUP_TYPES[Number(text) - 1];
+    if (!type) return phone.sendText(from, say.pickGroupType);
+    const { wrap } = waiting.get(from);
+    waiting.delete(from);
+    wrap.groupType = type.id;
+    return sendWrap(from, () => makeGroupCopy(wrap), wrap, "group");
   }
 
   // 3. They're telling us who the two people are
@@ -126,16 +195,7 @@ async function handle(message) {
 
     const { wrap } = waiting.get(from);
     waiting.delete(from);
-    await phone.sendText(from, say.wrapping);
-    const folder = `out/bot/${Date.now()}`;
-    const { copy, source } = await makeCopy(wrap, themeName); // the words (AI, or built-in if AI is off)
-    console.log(`🎨 Making ${themeName} pictures… words: ${source}`);
-    const pictures = await makePictures(wrap, themeName, folder, copy);
-    const uploaded = await inBatches(pictures, 4, (picture) => phone.uploadImage(picture)); // 4 uploads at a time
-    for (const id of uploaded) await phone.sendImage(from, id); // then send them in order
-    rmSync(folder, { recursive: true, force: true }); // pictures sent, delete them
-    console.log(`✓ Sent ${pictures.length} pictures`);
-    return phone.sendText(from, say.done);
+    return sendWrap(from, () => makeCopy(wrap, themeName), wrap, themeName);
   }
 
   // 5. Anything else: say hello and explain

@@ -111,7 +111,11 @@ export function pickYear(messages) {
 
 export function computeStats(allMessages) {
   const { year, messages } = pickYear(allMessages);
-  const real = messages.filter((m) => m.type !== "system" && m.type !== "disappearing");
+  // In a group export, system lines ("Tolu added Dami") come from the GROUP NAME. Find it, then leave it out.
+  const senders = new Set(messages.filter((m) => m.type !== "system").map((m) => m.sender));
+  const groupLine = messages.find((m) => m.type === "system" && /end-to-end encrypted/.test(m.text));
+  const groupName = senders.size > 2 && groupLine ? groupLine.sender : null;
+  const real = messages.filter((m) => m.type !== "system" && m.type !== "disappearing" && m.sender !== groupName);
   const people = [...new Set(real.map((m) => m.sender))];
   const chat = real.filter((m) => m.type === "text" || m.type === "media" || m.type === "deleted");
   const texts = real.filter((m) => m.type === "text");
@@ -227,6 +231,7 @@ export function computeStats(allMessages) {
   // ---------- the finished wrap data ----------
   return {
     year,
+    groupName,
     people,
     first: { sender: chat[0].sender, date: chat[0].date }, // who sent the very first message (never WHAT it said)
     range: { from: real[0].date, to: real[real.length - 1].date, totalDays, daysTalked, longestStreak: bestStreak },

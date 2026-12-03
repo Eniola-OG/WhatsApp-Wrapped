@@ -12,7 +12,7 @@ const file = process.argv[2] || "private-chats/main-chat.txt";
 const useAI = process.argv.includes("--ai");
 const wrap = computeStats(parseChat(readFileSync(file, "utf8")));
 
-for (const name of Object.keys(themes)) {
+for (const name of ["postcards", "evidence"]) {
   const { copy, source } = useAI ? await makeCopy(wrap, name) : { copy: builtInCopy(wrap), source: "built-in" };
   const pictures = await makePictures(wrap, name, `out/slides/${name}`, copy);
   console.log(`✓ ${name}: ${pictures.length} pictures, words: ${source}`);

@@ -49,7 +49,7 @@ export const css = `
 `;
 
 // A case-file page: colour + paper + header + headline + big number + facts + fortune + stamp
-function caseFile(i, words, { title, note, hero, body, stamp }) {
+export function caseFile(i, words, { title, note, hero, body, stamp }) {
   return `
   <section class="ev ${grounds[i % grounds.length]}">
     <div class="paper">
@@ -64,8 +64,8 @@ function caseFile(i, words, { title, note, hero, body, stamp }) {
   </section>`;
 }
 
-const line = (label, right) => `<div class="leg"><span>${label}</span>${right}</div>`;
-const chip = (text, solid = true) => `<span class="chip ${solid ? "g" : "ng"}">${esc(text).toUpperCase()}</span>`;
+export const line = (label, right) => `<div class="leg"><span>${label}</span>${right}</div>`;
+export const chip = (text, solid = true) => `<span class="chip ${solid ? "g" : "ng"}">${esc(text).toUpperCase()}</span>`;
 
 // ---------- 1. cover ----------
 function cover(wrap, i, copy) {

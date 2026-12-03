@@ -7,11 +7,13 @@ import { resolve } from "node:path";
 import { fontLinks } from "./themes/shared.mjs";
 import * as postcards from "./themes/postcards.mjs";
 import * as evidence from "./themes/evidence.mjs";
+import * as group from "./themes/group.mjs";
+import * as top3 from "./themes/top3.mjs";
 import { builtInCopy } from "./copy.mjs";
 
 const run = promisify(execFile);
 const CHROME = process.env.CHROME_PATH || "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
-export const themes = { postcards, evidence };
+export const themes = { postcards, evidence, group, top3 };
 
 // Do a job for every item, a few at a time (much faster than one by one). Keeps the original order.
 export async function inBatches(items, size, job) {

@@ -201,7 +201,7 @@ export function fill(text, facts) {
 }
 
 // The same two names always give the same pick
-function pick(list, seed) {
+export function pick(list, seed) {
   let h = 0;
   for (const ch of seed) h = (h * 31 + ch.codePointAt(0)) >>> 0;
   return list[h % list.length];
