@@ -1,6 +1,6 @@
 # Wrapped 🎁 Privacy Policy
 
-_Last updated: 2 December 2026_
+_Last updated: 4 December 2026_
 
 Wrapped turns a WhatsApp chat you choose to send us into "year in review" pictures for your Status. This page explains, in plain words, what happens to your chat.
 
@@ -45,6 +45,7 @@ Because we don't keep your chat or pictures, there is normally nothing to delete
 
 - **WhatsApp / Meta**: to receive your chat and send your pictures (Meta's own privacy policy applies to WhatsApp).
 - **Anthropic**: to write slide captions from the numbers only (no messages, no names).
+- **Render**: the server that runs Wrapped (in Frankfurt, Germany). Your chat is processed there and deleted within minutes.
 
 ## Your rights
 
