@@ -86,7 +86,7 @@ export function monthBars(wrap) {
 
 // The bot's WhatsApp number, printed on every slide so friends can make their own.
 // Change it here when we move to a real number.
-export const BOT_NUMBER = "+1 555 176 2163";
+export const BOT_NUMBER = "+234 816 440 4328";
 export const shareLine = `Make yours 👉 WhatsApp ${BOT_NUMBER}`;
 
 // Pick a font size for a big number so long ones still fit on the slide
