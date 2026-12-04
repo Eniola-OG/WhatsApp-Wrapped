@@ -107,8 +107,14 @@ function readChatFile(path, filename = "") {
 }
 
 // ---------- the conversation ----------
+// Meta sometimes delivers the same message twice (e.g. while the server wakes up). Only handle each one once.
+const seen = new Set();
+
 async function handle(message) {
   const from = message.from;
+  if (seen.has(message.id)) return;
+  seen.add(message.id);
+  if (seen.size > 1000) seen.delete(seen.values().next().value);
   console.log(`📩 New ${message.type} message`); // only the TYPE, never the content
   phone.logIncoming(message);
   forgetOld();
@@ -261,6 +267,12 @@ createServer(async (req, res) => {
     } catch {
       console.log("❌ Couldn't understand that delivery");
     }
+    return;
+  }
+
+  // Anyone opening the address in a browser: show it's alive
+  if (req.method === "GET" && url.pathname === "/") {
+    res.writeHead(200, { "Content-Type": "text/plain; charset=utf-8" }).end("🎁 Wrapped bot is running");
     return;
   }
 

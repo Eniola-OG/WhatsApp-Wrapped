@@ -1,0 +1,8 @@
+.env
+.git
+node_modules
+out
+private-chats
+recent-lines.json
+design
+sample-chats

@@ -25,7 +25,7 @@ When you send a chat to Wrapped, we receive:
 
 ## AI captions
 
-To write the fun headlines on your slides, we may use Anthropic's Claude. It **never sees your messages**. It only gets the numbers we counted (for example "54% of messages", "busiest day: 22 Nov", your most-used word and emoji), with **both names replaced** by "Person A" and "Person B". Anthropic does not use this data to train its models. If the AI isn't available, we use our own captions instead.
+To write the fun headlines on your slides, we may use Anthropic's Claude. It **never sees your messages**. It only gets the numbers we counted (for example "54% of messages", "busiest day: 22 Nov", your most-used word and emoji), with **every name replaced**: "Person A" and "Person B" for a chat with one person, "Person 1, Person 2…" for group chats and Top 3, and the group's name hidden too. We put the real names back into the pictures on our side, after the AI is done. We keep a short list of recent captions (with the names still hidden) so your next wrap doesn't repeat them. Anthropic does not use this data to train its models. If the AI isn't available, we use our own captions instead.
 
 ## Other people in your chat
 

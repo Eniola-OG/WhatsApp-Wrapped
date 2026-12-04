@@ -66,7 +66,8 @@ export async function makePictures(wrap, themeName, folder, copy = builtInCopy(w
   // Draw 4 slides at the same time
   // The slides to draw = the slides the words were written for (this wrap's own mix of topics)
   const slides = Object.keys(copy).map((id) => (isTopic(id) ? topicSlide(theme.kit, theme.kind, id) : theme.byId[id]));
-  return inBatches(slides, 4, async (makeSlide, i) => {
+  // Mac: 4 at a time. The small free server: fewer at once (SLIDES_AT_ONCE), so it doesn't run out of memory
+  return inBatches(slides, Number(process.env.SLIDES_AT_ONCE) || 4, async (makeSlide, i) => {
     const number = String(i + 1).padStart(2, "0");
     const htmlFile = resolve(folder, `${number}.html`);
     const pngFile = resolve(folder, `${number}.png`);
@@ -74,6 +75,7 @@ export async function makePictures(wrap, themeName, folder, copy = builtInCopy(w
       <style>body{margin:0} ${theme.css}</style></head><body class="${look}">${makeSlide(wrap, i, copy)}${FIT}</body></html>`);
     await run(CHROME, [
       "--headless", "--disable-gpu", "--hide-scrollbars",
+      ...(process.env.CHROME_FLAGS || "").split(" ").filter(Boolean), // extra switches the online server needs
       "--window-size=1080,1920", "--virtual-time-budget=4000",
       `--screenshot=${pngFile}`, `file://${htmlFile}`,
     ]);
