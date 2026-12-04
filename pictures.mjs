@@ -1,8 +1,7 @@
 // pictures.mjs — turn a wrap into 1080×1920 PNG pictures, for the bot to send.
 // (render.mjs does the same thing by hand from the Terminal; this one is for code to call.)
 import { writeFileSync, mkdirSync, rmSync } from "node:fs";
-import { execFile } from "node:child_process";
-import { promisify } from "node:util";
+import puppeteer from "puppeteer-core";
 import { resolve } from "node:path";
 import { fontLinks } from "./themes/shared.mjs";
 import * as postcards from "./themes/postcards.mjs";
@@ -32,8 +31,20 @@ export const themes = {
   ])),
 };
 
-const run = promisify(execFile);
 const CHROME = process.env.CHROME_PATH || "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
+
+// ONE Chrome stays open and draws every slide (starting Chrome for each slide was the slow part).
+// If it ever crashes, the next wrap starts a fresh one.
+let browser = null;
+async function getBrowser() {
+  if (browser?.connected) return browser;
+  browser = await puppeteer.launch({
+    executablePath: CHROME,
+    headless: true,
+    args: ["--disable-gpu", "--hide-scrollbars", ...(process.env.CHROME_FLAGS || "").split(" ").filter(Boolean)],
+  });
+  return browser;
+}
 
 // If a slide has too much on it, shrink the text a little at a time until it fits (never runs into the footer)
 const FIT = `<script>document.fonts.ready.then(() => { const p = document.querySelector(".paper, .card"); if (!p) return;
@@ -41,7 +52,7 @@ const FIT = `<script>document.fonts.ready.then(() => { const p = document.queryS
     const cs = getComputedStyle(e); e.style.fontSize = parseFloat(cs.fontSize) * 0.95 + "px";
     if (e.matches(".leg")) e.style.paddingTop = e.style.paddingBottom = parseFloat(cs.paddingTop) * 0.85 + "px";
     if (e.matches(".bars")) e.style.height = e.offsetHeight * 0.9 + "px";
-    if (e.matches(".huge, .hero, .who, .hl")) e.style.marginTop = parseFloat(cs.marginTop) * 0.8 + "px"; }); });</script>`;
+    if (e.matches(".huge, .hero, .who, .hl")) e.style.marginTop = parseFloat(cs.marginTop) * 0.8 + "px"; }); }).finally(() => { window.FIT_DONE = true; });</script>`;
 
 // Do a job for every item, a few at a time (much faster than one by one). Keeps the original order.
 export async function inBatches(items, size, job) {
@@ -67,18 +78,22 @@ export async function makePictures(wrap, themeName, folder, copy = builtInCopy(w
   // The slides to draw = the slides the words were written for (this wrap's own mix of topics)
   const slides = Object.keys(copy).map((id) => (isTopic(id) ? topicSlide(theme.kit, theme.kind, id) : theme.byId[id]));
   // Mac: 4 at a time. The small free server: fewer at once (SLIDES_AT_ONCE), so it doesn't run out of memory
+  const chrome = await getBrowser();
   return inBatches(slides, Number(process.env.SLIDES_AT_ONCE) || 4, async (makeSlide, i) => {
     const number = String(i + 1).padStart(2, "0");
     const htmlFile = resolve(folder, `${number}.html`);
     const pngFile = resolve(folder, `${number}.png`);
     writeFileSync(htmlFile, `<!DOCTYPE html><html><head><meta charset="utf-8">${fontLinks}
       <style>body{margin:0} ${theme.css}</style></head><body class="${look}">${makeSlide(wrap, i, copy)}${FIT}</body></html>`);
-    await run(CHROME, [
-      "--headless", "--disable-gpu", "--hide-scrollbars",
-      ...(process.env.CHROME_FLAGS || "").split(" ").filter(Boolean), // extra switches the online server needs
-      "--window-size=1080,1920", "--virtual-time-budget=4000",
-      `--screenshot=${pngFile}`, `file://${htmlFile}`,
-    ]);
+    const page = await chrome.newPage();
+    try {
+      await page.setViewport({ width: 1080, height: 1920 });
+      await page.goto(`file://${htmlFile}`, { waitUntil: "load", timeout: 60000 });
+      await page.waitForFunction(() => window.FIT_DONE, { timeout: 20000 }).catch(() => {}); // text has been shrunk to fit
+      await page.screenshot({ path: pngFile });
+    } finally {
+      await page.close();
+    }
     rmSync(htmlFile);
     return pngFile;
   });
