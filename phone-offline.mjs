@@ -48,9 +48,15 @@ export function logIncoming(message) {
 
 // The bot's side: "send" a text
 export async function sendText(to, text) {
+  sent++;
   thread.push({ fromBot: true, text, time: now() });
   save();
 }
+
+// Pretend counter + typing (offline): count what we "send"
+let sent = 0;
+export async function sentThisMonth() { return sent + Number(process.env.PRETEND_SENT || 0); }
+export async function showTyping() {}
 
 // The bot's side: "send" a message with tap buttons (shown as [button] lines)
 export async function sendButtons(to, text, buttons) {
@@ -66,8 +72,10 @@ export async function uploadImage(file) {
   return name;
 }
 
-export async function sendImage(to, name) {
+export async function sendImage(to, name, caption) {
+  sent++;
   thread.push({ fromBot: true, image: name, time: now() });
+  if (caption) thread.push({ fromBot: true, text: `(caption) ${caption}`, time: now() });
   save();
 }
 

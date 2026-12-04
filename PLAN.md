@@ -159,5 +159,5 @@ Rotate between three voices across the slides:
 
 ## Test data notes
 
-- `private-chats/main-chat.txt`: 2 people, 5,163 messages, 7 Feb–2 Dec 2026, M/D/YY with a 24-hour clock. Includes calls, 129 disappearing-message toggles, 9+3 deletes, 32 edits, media captions on the same line as "image omitted", and fancy Unicode display names.
-- First boyfriend chat (6 days only): DD/MM/YYYY with a 12-hour clock and a hidden narrow no-break space before AM/PM.
+- A long two-person test chat (kept private, never in this repo): M/D/YY with a 24-hour clock. Includes calls, disappearing-message toggles, deletes, edits, media captions on the same line as "image omitted", and fancy Unicode display names.
+- A short iPhone test chat: DD/MM/YYYY with a 12-hour clock and a hidden narrow no-break space before AM/PM.

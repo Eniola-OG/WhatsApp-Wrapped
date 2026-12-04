@@ -13,7 +13,11 @@ export const mode = "real";
 
 export function logIncoming() {} // real WhatsApp shows the chat on the phone already
 
+// How many messages we've sent since our last check with Meta (see sentThisMonth)
+let sentSinceCheck = 0;
+
 async function send(to, payload) {
+  sentSinceCheck++;
   const res = await fetch(`${GRAPH}/${PHONE_NUMBER_ID}/messages`, {
     method: "POST",
     headers: { ...auth, "Content-Type": "application/json" },
@@ -46,9 +50,40 @@ export async function uploadImage(file) {
   return id;
 }
 
-// Step 2: send an uploaded picture (one at a time, so they arrive in order)
-export async function sendImage(to, id) {
-  await send(to, { type: "image", image: { id } });
+// Step 2: send an uploaded picture (one at a time, so they arrive in order). caption = optional words under it
+export async function sendImage(to, id, caption) {
+  await send(to, { type: "image", image: caption ? { id, caption } : { id } });
+}
+
+// Show "typing…" in their chat while we work (free: it isn't a message). Lasts about 25 seconds.
+export async function showTyping(messageId) {
+  await fetch(`${GRAPH}/${PHONE_NUMBER_ID}/messages`, {
+    method: "POST",
+    headers: { ...auth, "Content-Type": "application/json" },
+    body: JSON.stringify({ messaging_product: "whatsapp", status: "read", message_id: messageId, typing_indicator: { type: "text" } }),
+  }).catch(() => {});
+}
+
+// How many messages the bot has sent this month. Meta gives 1,000 free a month; after that, with no card, sends fail.
+// Asks Meta (survives restarts), at most every 10 minutes, and adds what we've sent since.
+const WABA_ID = process.env.WABA_ID || "1132080812776760";
+let lastCheck = { at: 0, sent: 0 };
+export async function sentThisMonth() {
+  if (Date.now() - lastCheck.at > 10 * 60 * 1000) {
+    const now = new Date();
+    const start = Math.floor(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1) / 1000);
+    const end = Math.floor(Date.now() / 1000);
+    try {
+      const url = `${GRAPH}/${WABA_ID}?fields=analytics.start(${start}).end(${end}).granularity(DAY)`;
+      const data = await fetch(url, { headers: auth }).then((r) => r.json());
+      const sent = (data.analytics?.data_points || []).reduce((sum, d) => sum + (d.sent || 0), 0);
+      lastCheck = { at: Date.now(), sent };
+      sentSinceCheck = 0;
+    } catch {
+      // Meta didn't answer: keep counting from what we knew
+    }
+  }
+  return lastCheck.sent + sentSinceCheck;
 }
 
 // Download the chat file the user sent into a temporary file

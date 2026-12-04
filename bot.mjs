@@ -52,13 +52,16 @@ const say = {
     RELATIONSHIPS.map((r, n) => `${n + 1}. ${r.option}`).join("\n") + "\n\nReply with a number.",
   pickRelation: `Reply with a number from 1 to ${RELATIONSHIPS.length} 🙂`,
   whoIs: (role, a, b) => `Which one is the ${role}?\n1. ${a}\n2. ${b}\n\nReply 1 or 2.`,
-  style: "Lovely 💛 How should I wrap it?\n\n💌 *Postcards*: sweet\n🕵🏾‍♀️ *Evidence*: cheeky\n\nTap one 👇",
+  style: "Lovely 💛 How should I wrap it?\n\n💌 *Postcards*: sweet\n🕵🏾‍♀️ *Evidence*: cheeky\n\nTap one 👇 Then give me about a minute ⏳",
   styleButtons: [
     { id: "1", title: "💌 Postcards" },
     { id: "2", title: "🕵🏾‍♀️ Evidence" },
   ],
-  wrapping: "Wrapping your year… ⏳ this takes about a minute.",
-  done: () => `That's your year, wrapped 🎁\n\nPost them on your Status 💚 Send me another chat anytime.\n\n🗑️ Your chat and slides were deleted by ${lagosTime()} (Lagos time). Nothing was saved.`,
+  done: () => `That's your year, wrapped 🎁 Post them on your Status 💚\n\n🗑️ Your chat and slides were deleted by ${lagosTime()} (Lagos time). Nothing was saved.`,
+  limit: () => {
+    const next = new Date(); next.setUTCMonth(next.getUTCMonth() + 1, 1);
+    return `This month's free wraps are finished 🥲 WhatsApp only gives me a limited number of free messages each month.\n\nCome back from *1 ${next.toLocaleString("en-GB", { month: "long", timeZone: "UTC" })}* and I'll wrap your chat 🎁`;
+  },
   pick: "Tap 💌 Postcards or 🕵🏾‍♀️ Evidence 👇",
   wrongFile: "Hmm, that doesn't look like a WhatsApp chat 🤔\n\n📱 iPhone: tap the name at the top → Export Chat → Without Media\n🤖 Android: ⋮ → More → Export chat → Without media\n\nThen share it here.",
   tooSmall: "That chat is a bit too short to wrap 😅 Try one with at least 50 messages.",
@@ -88,17 +91,24 @@ function askStyle(from, job) {
 }
 
 // Write the words, draw the slides, send them in order, then delete them
-async function sendWrap(from, writeWords, data, themeName) {
-  await phone.sendText(from, say.wrapping);
-  const folder = `out/bot/${Date.now()}`;
-  const { copy, source } = await writeWords(); // the words (AI, or built-in if AI is off)
-  console.log(`🎨 Making ${themeName} pictures… words: ${source}`);
-  const pictures = await makePictures(data, themeName, folder, copy);
-  const uploaded = await inBatches(pictures, 4, (picture) => phone.uploadImage(picture)); // 4 uploads at a time
-  for (const id of uploaded) await phone.sendImage(from, id); // then send them in order
-  rmSync(folder, { recursive: true, force: true }); // pictures sent, delete them
-  console.log(`✓ Sent ${pictures.length} pictures`);
-  return phone.sendText(from, say.done());
+async function sendWrap(from, writeWords, data, themeName, messageId) {
+  // No "wrapping…" message (every message counts against the free 1,000 a month): show "typing…" instead, every 20s
+  const typing = setInterval(() => phone.showTyping(messageId), 20000);
+  phone.showTyping(messageId);
+  try {
+    const folder = `out/bot/${Date.now()}`;
+    const { copy, source } = await writeWords(); // the words (AI, or built-in if AI is off)
+    console.log(`🎨 Making ${themeName} pictures… words: ${source}`);
+    const pictures = await makePictures(data, themeName, folder, copy);
+    const uploaded = await inBatches(pictures, 4, (picture) => phone.uploadImage(picture)); // 4 uploads at a time
+    rmSync(folder, { recursive: true, force: true }); // uploaded, so delete our copies now
+    clearInterval(typing);
+    // Send them in order. The "done" words ride on the last slide as its caption (saves a message)
+    for (const [n, id] of uploaded.entries()) await phone.sendImage(from, id, n === uploaded.length - 1 ? say.done() : undefined);
+    console.log(`✓ Sent ${pictures.length} pictures`);
+  } finally {
+    clearInterval(typing);
+  }
 }
 
 // ---------- what we remember while a wrap is in progress ----------
@@ -117,6 +127,12 @@ function readChatFile(path, filename = "") {
 }
 
 // ---------- the conversation ----------
+// Meta gives 1,000 free messages a month (no card = sends fail after that). Stop starting wraps with ROOM to spare
+// for the "limit reached" notes. A wrap is about 16 messages.
+const FREE_MESSAGES = 1000;
+const ROOM = 40;
+const toldLimit = new Set();
+
 // Meta sometimes delivers the same message twice (e.g. while the server wakes up). Only handle each one once.
 const seen = new Set();
 
@@ -125,6 +141,13 @@ async function handle(message) {
   if (seen.has(message.id)) return;
   seen.add(message.id);
   if (seen.size > 1000) seen.delete(seen.values().next().value);
+
+  // Monthly free limit: stop starting new wraps near 1,000 messages, and tell each person once (instead of going silent)
+  if ((await phone.sentThisMonth()) >= FREE_MESSAGES - ROOM) {
+    if (!toldLimit.has(from)) { toldLimit.add(from); await phone.sendText(from, say.limit()); }
+    return;
+  }
+  toldLimit.clear(); // under the limit again (a new month): forget who we told
   console.log(`📩 New ${message.type} message`); // only the TYPE, never the content
   phone.logIncoming(message);
   forgetOld();
@@ -240,9 +263,9 @@ async function handle(message) {
 
     const w = waiting.get(from);
     waiting.delete(from);
-    if (w.kind === "group") return sendWrap(from, () => makeGroupCopy(w.data, themeName), w.data, `group-${themeName}`);
-    if (w.kind === "top3") return sendWrap(from, () => makeTop3Copy(w.data, themeName), w.data, `top3-${themeName}`);
-    return sendWrap(from, () => makeCopy(w.wrap, themeName), w.wrap, themeName);
+    if (w.kind === "group") return sendWrap(from, () => makeGroupCopy(w.data, themeName), w.data, `group-${themeName}`, message.id);
+    if (w.kind === "top3") return sendWrap(from, () => makeTop3Copy(w.data, themeName), w.data, `top3-${themeName}`, message.id);
+    return sendWrap(from, () => makeCopy(w.wrap, themeName), w.wrap, themeName, message.id);
   }
 
   // 5. Anything else: say hello and explain
