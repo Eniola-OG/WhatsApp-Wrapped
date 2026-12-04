@@ -15,7 +15,16 @@ import { displayName, num } from "./themes/shared.mjs";
 const PORT = Number(process.env.PORT) || 3000;
 const OFFLINE = process.env.OFFLINE === "1";
 const phone = await import(OFFLINE ? "./phone-offline.mjs" : "./phone-real.mjs");
-const { VERIFY_TOKEN } = process.env;
+const { VERIFY_TOKEN, PRIVACY_URL } = process.env;
+const privacyLink = PRIVACY_URL ? `\nFull privacy policy: ${PRIVACY_URL}` : "";
+const lagosTime = () => new Date().toLocaleTimeString("en-GB", { timeZone: "Africa/Lagos", hour: "numeric", minute: "2-digit", hour12: true });
+
+// The "what happens to your chat" note (shown with the export steps)
+const SAFETY =
+    "🔒 *What happens to your chat:*\n" +
+    "• I only count things (who texts more, reply times, streaks). Nobody reads it.\n" +
+    "• It's deleted within minutes, right after your slides are made. Nothing is saved.\n" +
+    "• The AI never sees your messages, only numbers like \"54%\", with names hidden." + privacyLink;
 
 // ---------- the words the bot says (edit these freely!) ----------
 const say = {
@@ -26,7 +35,7 @@ const say = {
     "👥 *A group chat*\nFind out who talks most, the night owl, the sticker champion and the group awards.\n\n" +
     "🏆 *Your Top 3*\nSend chats with your 3 favourite people to see YOUR year with them.\n\n" +
     "✨ Send the same chat again anytime for a brand new version.\n" +
-    "🔒 Your chat is deleted straight after. Text *delete* anytime and I forget everything.\n\n" +
+    "🔒 Your chat is deleted straight after. The AI never sees your messages. Text *delete* anytime and I forget everything." + privacyLink + "\n\n" +
     "Which one do you want? Tap below 👇",
   welcomeButtons: [
     { id: "pair", title: "💬 One person" },
@@ -36,7 +45,8 @@ const say = {
   howTo: (what) =>
     `Great choice! Send me ${what} 👇\n\n` +
     "📱 *iPhone:* open the chat → tap the name at the top → Export Chat → Without Media → choose WhatsApp → Wrapped 🎁 → Send\n\n" +
-    "🤖 *Android:* open the chat → ⋮ (top right) → More → Export chat → Without media → choose WhatsApp → Wrapped 🎁 → Send",
+    "🤖 *Android:* open the chat → ⋮ (top right) → More → Export chat → Without media → choose WhatsApp → Wrapped 🎁 → Send\n\n" +
+    SAFETY,
   gotIt: (a, b, n, year) =>
     `Got it! 🎁 ${num(n)} messages between ${a} & ${b} in ${year}.\n\nWho are ${a} & ${b} to each other?\n` +
     RELATIONSHIPS.map((r, n) => `${n + 1}. ${r.option}`).join("\n") + "\n\nReply with a number.",
@@ -48,7 +58,7 @@ const say = {
     { id: "2", title: "🕵🏾‍♀️ Evidence" },
   ],
   wrapping: "Wrapping your year… ⏳ this takes about a minute.",
-  done: "That's your year, wrapped 🎁\n\nPost them on your Status 💚 Send me another chat anytime.\n\nYour chat has already been deleted.",
+  done: () => `That's your year, wrapped 🎁\n\nPost them on your Status 💚 Send me another chat anytime.\n\n🗑️ Your chat and slides were deleted by ${lagosTime()} (Lagos time). Nothing was saved.`,
   pick: "Tap 💌 Postcards or 🕵🏾‍♀️ Evidence 👇",
   wrongFile: "Hmm, that doesn't look like a WhatsApp chat 🤔\n\n📱 iPhone: tap the name at the top → Export Chat → Without Media\n🤖 Android: ⋮ → More → Export chat → Without media\n\nThen share it here.",
   tooSmall: "That chat is a bit too short to wrap 😅 Try one with at least 50 messages.",
@@ -56,7 +66,7 @@ const say = {
     `Got it! 🎁 ${num(n)} messages from ${members} people in "${name}" in ${year}.\n\nWhat kind of group is it?\n` +
     GROUP_TYPES.map((t, n) => `${n + 1}. ${t.option}`).join("\n") + "\n\nReply with a number.",
   pickGroupType: `Reply with a number from 1 to ${GROUP_TYPES.length} 🙂`,
-  top3Start: "🏆 Your Top 3!\n\nSend me your chats with your 3 favourite people, one after the other (one-to-one chats, not groups).\n\nSame steps as always:\n📱 iPhone: tap the name at the top → Export Chat → Without Media\n🤖 Android: ⋮ → More → Export chat → Without media",
+  top3Start: "🏆 Your Top 3!\n\nSend me your chats with your 3 favourite people, one after the other (one-to-one chats, not groups).\n\nSame steps as always:\n📱 iPhone: tap the name at the top → Export Chat → Without Media\n🤖 Android: ⋮ → More → Export chat → Without media\n\n" + SAFETY,
   top3Got: (n) => `Got chat ${n} of 3 ✅` + (n === 1 ? "\n\nSend the next one 👀" : n === 2 ? "\n\nSend the 3rd one, or reply DONE to wrap with 2." : ""),
   top3NeedMore: "Send me at least 2 chats first, then reply DONE 🙂",
   top3NoGroups: "For Top 3, send one-to-one chats only, not groups 🙂",
@@ -88,7 +98,7 @@ async function sendWrap(from, writeWords, data, themeName) {
   for (const id of uploaded) await phone.sendImage(from, id); // then send them in order
   rmSync(folder, { recursive: true, force: true }); // pictures sent, delete them
   console.log(`✓ Sent ${pictures.length} pictures`);
-  return phone.sendText(from, say.done);
+  return phone.sendText(from, say.done());
 }
 
 // ---------- what we remember while a wrap is in progress ----------
