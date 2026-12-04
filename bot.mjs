@@ -24,21 +24,32 @@ const say = {
     "Here's what I can do:\n\n" +
     "💬 *A chat with one person*\nSee who texts more, who replies fastest, your longest streak and more.\n\n" +
     "👥 *A group chat*\nFind out who talks most, the night owl, the sticker champion and the group awards.\n\n" +
-    "🏆 *Your Top 3*\nText me *top 3*, then send chats with your 3 favourite people to see YOUR year with them.\n\n" +
-    "*How to send me a chat:*\n" +
-    "📱 iPhone: open the chat → tap the name at the top → Export Chat → Without Media → share it to me\n" +
-    "🤖 Android: open the chat → ⋮ (top right) → More → Export chat → Without media → share it to me\n\n" +
+    "🏆 *Your Top 3*\nSend chats with your 3 favourite people to see YOUR year with them.\n\n" +
     "✨ Send the same chat again anytime for a brand new version.\n" +
-    "🔒 Your chat is deleted straight after. Text *delete* anytime and I forget everything.",
+    "🔒 Your chat is deleted straight after. Text *delete* anytime and I forget everything.\n\n" +
+    "Which one do you want? Tap below 👇",
+  welcomeButtons: [
+    { id: "pair", title: "💬 One person" },
+    { id: "group", title: "👥 Group chat" },
+    { id: "top3", title: "🏆 Top 3" },
+  ],
+  howTo: (what) =>
+    `Great choice! Send me ${what} 👇\n\n` +
+    "📱 *iPhone:* open the chat → tap the name at the top → Export Chat → Without Media → choose WhatsApp → Wrapped 🎁 → Send\n\n" +
+    "🤖 *Android:* open the chat → ⋮ (top right) → More → Export chat → Without media → choose WhatsApp → Wrapped 🎁 → Send",
   gotIt: (a, b, n, year) =>
     `Got it! 🎁 ${num(n)} messages between ${a} & ${b} in ${year}.\n\nWho are ${a} & ${b} to each other?\n` +
     RELATIONSHIPS.map((r, n) => `${n + 1}. ${r.option}`).join("\n") + "\n\nReply with a number.",
   pickRelation: `Reply with a number from 1 to ${RELATIONSHIPS.length} 🙂`,
   whoIs: (role, a, b) => `Which one is the ${role}?\n1. ${a}\n2. ${b}\n\nReply 1 or 2.`,
-  style: "Lovely 💛 How should I wrap it?\n1️⃣ 💌 Postcards (sweet)\n2️⃣ 🕵🏾‍♀️ Evidence (cheeky)\n\nReply 1 or 2.",
+  style: "Lovely 💛 How should I wrap it?\n\n💌 *Postcards*: sweet\n🕵🏾‍♀️ *Evidence*: cheeky\n\nTap one 👇",
+  styleButtons: [
+    { id: "1", title: "💌 Postcards" },
+    { id: "2", title: "🕵🏾‍♀️ Evidence" },
+  ],
   wrapping: "Wrapping your year… ⏳ this takes about a minute.",
   done: "That's your year, wrapped 🎁\n\nPost them on your Status 💚 Send me another chat anytime.\n\nYour chat has already been deleted.",
-  pick: "Reply 1 for 💌 Postcards or 2 for 🕵🏾‍♀️ Evidence.",
+  pick: "Tap 💌 Postcards or 🕵🏾‍♀️ Evidence 👇",
   wrongFile: "Hmm, that doesn't look like a WhatsApp chat 🤔\n\n📱 iPhone: tap the name at the top → Export Chat → Without Media\n🤖 Android: ⋮ → More → Export chat → Without media\n\nThen share it here.",
   tooSmall: "That chat is a bit too short to wrap 😅 Try one with at least 50 messages.",
   groupGot: (name, members, n, year) =>
@@ -57,13 +68,13 @@ const say = {
 // After the questions about the relationship: ask which style
 function nextQuestion(from, w) {
   w.step = "style";
-  return phone.sendText(from, say.style);
+  return phone.sendButtons(from, say.style, say.styleButtons);
 }
 
 // Groups and Top 3: ask Postcards or Evidence next
 function askStyle(from, job) {
   waiting.set(from, { ...job, step: "style", at: Date.now() });
-  return phone.sendText(from, say.style);
+  return phone.sendButtons(from, say.style, say.styleButtons);
 }
 
 // Write the words, draw the slides, send them in order, then delete them
@@ -144,7 +155,9 @@ async function handle(message) {
     }
   }
 
-  const text = message.type === "text" ? message.text.body.trim().toLowerCase() : "";
+  // A tapped button counts as typing its id ("1", "2", "pair", "group", "top3")
+  const text = message.type === "text" ? message.text.body.trim().toLowerCase()
+    : message.type === "interactive" ? (message.interactive?.button_reply?.id || "") : "";
 
   // 2. They asked us to forget them
   if (text === "delete") {
@@ -165,6 +178,10 @@ async function handle(message) {
     if (!top) { waiting.delete(from); return phone.sendText(from, say.top3NotYours); }
     return askStyle(from, { kind: "top3", data: top });
   }
+
+  // 2d. They tapped "One person" or "Group chat" on the welcome message
+  if (!waiting.has(from) && text === "pair") return phone.sendText(from, say.howTo("your chat with that person"));
+  if (!waiting.has(from) && text === "group") return phone.sendText(from, say.howTo("the group chat"));
 
   // 2c. Group chat: what kind of group?
   if (waiting.get(from)?.step === "grouptype") {
@@ -203,7 +220,7 @@ async function handle(message) {
   // 4. They're choosing a style
   if (waiting.has(from)) {
     const themeName = text === "1" ? "postcards" : text === "2" ? "evidence" : null;
-    if (!themeName) return phone.sendText(from, say.pick);
+    if (!themeName) return phone.sendButtons(from, say.pick, say.styleButtons);
 
     const w = waiting.get(from);
     waiting.delete(from);
@@ -213,7 +230,7 @@ async function handle(message) {
   }
 
   // 5. Anything else: say hello and explain
-  return phone.sendText(from, say.welcome);
+  return phone.sendButtons(from, say.welcome, say.welcomeButtons);
 }
 
 // ---------- the front door ----------

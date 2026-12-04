@@ -41,7 +41,7 @@ const now = () => new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minu
 
 // The user's side: show what they sent
 export function logIncoming(message) {
-  const text = message.type === "text" ? message.text.body : `📄 ${message.document?.filename || message.type}`;
+  const text = message.type === "text" ? message.text.body : message.type === "interactive" ? `👆 ${message.interactive.button_reply.title}` : `📄 ${message.document?.filename || message.type}`;
   thread.push({ fromBot: false, text, time: now() });
   save();
 }
@@ -50,6 +50,11 @@ export function logIncoming(message) {
 export async function sendText(to, text) {
   thread.push({ fromBot: true, text, time: now() });
   save();
+}
+
+// The bot's side: "send" a message with tap buttons (shown as [button] lines)
+export async function sendButtons(to, text, buttons) {
+  return sendText(to, text + "\n\n" + buttons.map((b) => `[ ${b.title} ]`).join("  "));
 }
 
 // The bot's side: "send" a picture (we copy it so it stays visible in the chat page)

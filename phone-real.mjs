@@ -26,6 +26,14 @@ export async function sendText(to, text) {
   await send(to, { type: "text", text: { body: text } });
 }
 
+// A message with up to 3 tap buttons. buttons = [{ id, title }] (title: 20 characters max)
+export async function sendButtons(to, text, buttons) {
+  await send(to, {
+    type: "interactive",
+    interactive: { type: "button", body: { text }, action: { buttons: buttons.map((b) => ({ type: "reply", reply: b })) } },
+  });
+}
+
 // Step 1: upload a picture to WhatsApp. Gives back its id. (Can do several at once.)
 export async function uploadImage(file) {
   const form = new FormData();
