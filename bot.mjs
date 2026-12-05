@@ -4,6 +4,7 @@
 import { createServer } from "node:http";
 import { readFileSync, rmSync } from "node:fs";
 import { execFileSync } from "node:child_process";
+import { createHmac, timingSafeEqual } from "node:crypto";
 import { parseChat } from "./reader.mjs";
 import { computeStats } from "./stats.mjs";
 import { makePictures, inBatches } from "./pictures.mjs";
@@ -15,7 +16,18 @@ import { displayName, num } from "./themes/shared.mjs";
 const PORT = Number(process.env.PORT) || 3000;
 const OFFLINE = process.env.OFFLINE === "1";
 const phone = await import(OFFLINE ? "./phone-offline.mjs" : "./phone-real.mjs");
-const { VERIFY_TOKEN, PRIVACY_URL } = process.env;
+const { VERIFY_TOKEN, PRIVACY_URL, APP_SECRET } = process.env;
+if (!OFFLINE && !APP_SECRET) console.log("⚠️ APP_SECRET is missing: every message will be refused until you add it");
+
+// Is this delivery really from Meta? Meta signs every message with our App Secret
+// (header "x-hub-signature-256: sha256=<code>"). A stranger doesn't know the secret, so they can't fake the code.
+function fromMeta(req, rawBody) {
+  if (OFFLINE) return true; // pretend WhatsApp (simulate.mjs) doesn't sign
+  if (!APP_SECRET) return false;
+  const theirs = Buffer.from(req.headers["x-hub-signature-256"] || "");
+  const ours = Buffer.from("sha256=" + createHmac("sha256", APP_SECRET).update(rawBody).digest("hex"));
+  return theirs.length === ours.length && timingSafeEqual(theirs, ours); // compare without leaking timing hints
+}
 const privacyLink = PRIVACY_URL ? `\nFull privacy policy: ${PRIVACY_URL}` : "";
 const lagosTime = () => new Date().toLocaleTimeString("en-GB", { timeZone: "Africa/Lagos", hour: "numeric", minute: "2-digit", hour12: true });
 
@@ -135,6 +147,19 @@ const toldLimit = new Set();
 
 // Meta sometimes delivers the same message twice (e.g. while the server wakes up). Only handle each one once.
 const seen = new Set();
+
+// One thing at a time per person: if someone sends 20 chats at once, they queue up behind each other
+// instead of all drawing slides together and slowing the bot for everyone. More than 3 waiting = extras are ignored.
+const lines = new Map(); // phone number → { last: the job at the back of their line, count: how many are waiting }
+function inLine(from, job) {
+  const line = lines.get(from) || { last: Promise.resolve(), count: 0 };
+  if (line.count >= 3) { console.log("⏸️ Ignored a message: that person already has 3 waiting"); return Promise.resolve(); }
+  line.count++;
+  const run = line.last.catch(() => {}).then(job); // wait for their previous job (even if it failed), then do this one
+  line.last = run;
+  lines.set(from, line);
+  return run.finally(() => { if (--line.count === 0 && lines.get(from) === line) lines.delete(from); });
+}
 
 async function handle(message) {
   const from = message.from;
@@ -286,13 +311,19 @@ createServer(async (req, res) => {
 
   // A message arrives: say "got it" straight away, then handle it
   if (req.method === "POST" && url.pathname === "/webhook") {
-    let body = "";
-    for await (const chunk of req) body += chunk;
+    const chunks = [];
+    for await (const chunk of req) chunks.push(chunk);
+    const rawBody = Buffer.concat(chunks); // the exact bytes Meta signed
+    if (!fromMeta(req, rawBody)) {
+      console.log("🚫 Refused a delivery that wasn't signed by Meta");
+      res.writeHead(401).end();
+      return;
+    }
     res.writeHead(200).end();
     try {
-      const messages = JSON.parse(body).entry?.[0]?.changes?.[0]?.value?.messages || [];
+      const messages = JSON.parse(rawBody).entry?.[0]?.changes?.[0]?.value?.messages || [];
       for (const m of messages) {
-        await handle(m).catch(async (err) => {
+        inLine(m.from, () => handle(m)).catch(async (err) => {
           console.log("❌ Something broke:", err.message);
           await phone.sendText(m.from, say.oops).catch(() => {});
         });
