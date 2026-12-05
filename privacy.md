@@ -1,6 +1,6 @@
 # Wrapped 🎁 Privacy Policy
 
-_Last updated: 4 December 2026_
+_Last updated: 6 December 2026_
 
 Wrapped turns a WhatsApp chat you choose to send us into "year in review" pictures for your Status. This page explains, in plain words, what happens to your chat.
 
@@ -57,4 +57,4 @@ Wrapped is not meant for children under 13.
 
 ## Contact
 
-Questions? Email: **[your contact email]**
+Questions? Email: **ggbadamosieniola@gmail.com**

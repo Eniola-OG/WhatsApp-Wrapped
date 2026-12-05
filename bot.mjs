@@ -31,6 +31,32 @@ function fromMeta(req, rawBody) {
 const privacyLink = PRIVACY_URL ? `\nFull privacy policy: ${PRIVACY_URL}` : "";
 const lagosTime = () => new Date().toLocaleTimeString("en-GB", { timeZone: "Africa/Lagos", hour: "numeric", minute: "2-digit", hour12: true });
 
+// The privacy policy as a web page, made from privacy.md once at start-up (edit privacy.md, push, done)
+const PRIVACY_PAGE = (() => {
+  const inline = (t) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+    .replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/_(.+?)_/g, "<i>$1</i>")
+    .replace(/[\w.+-]+@[\w-]+\.[\w.]+/g, (e) => `<a href="mailto:${e}">${e}</a>`);
+  let html = "", list = null;
+  const closeList = () => { if (list) { html += `</${list}>`; list = null; } };
+  for (const line of readFileSync(new URL("./privacy.md", import.meta.url), "utf8").split("\n")) {
+    const item = line.match(/^(-|\d+\.) (.*)/);
+    if (item) {
+      const kind = item[1] === "-" ? "ul" : "ol";
+      if (list !== kind) { closeList(); html += `<${kind}>`; list = kind; }
+      html += `<li>${inline(item[2])}</li>`;
+      continue;
+    }
+    closeList();
+    const heading = line.match(/^(#{1,3}) (.*)/);
+    if (heading) html += `<h${heading[1].length}>${inline(heading[2])}</h${heading[1].length}>`;
+    else if (line.trim()) html += `<p>${inline(line)}</p>`;
+  }
+  closeList();
+  return `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Wrapped 🎁 Privacy Policy</title><style>body{font:17px/1.6 system-ui,sans-serif;max-width:680px;margin:0 auto;padding:24px;color:#222}
+h1{font-size:28px}h2{font-size:20px;margin-top:32px}a{color:#0a7c4a}</style></head><body>${html}</body></html>`;
+})();
+
 // The "what happens to your chat" note (shown with the export steps)
 const SAFETY =
     "🔒 *What happens to your chat:*\n" +
@@ -331,6 +357,12 @@ createServer(async (req, res) => {
     } catch {
       console.log("❌ Couldn't understand that delivery");
     }
+    return;
+  }
+
+  // The privacy policy page (PRIVACY_URL on Render points here)
+  if (req.method === "GET" && url.pathname === "/privacy") {
+    res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" }).end(PRIVACY_PAGE);
     return;
   }
 
