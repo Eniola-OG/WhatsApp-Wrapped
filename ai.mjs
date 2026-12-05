@@ -68,7 +68,7 @@ Rules:
 - People appear as codes (PERSON_A, PERSON_1, GROUP_NAME…). Use exactly those codes when you mention them. Never use he/she or gendered words like king, queen, guy or girl for them.
 - "tie": true means people are (almost) equal on that slide, so never say one of them did more.
 - Only use facts that appear in the slide's facts. Never invent anything, and make sure the line matches the facts.
-- Phrase counts ("sorry", "love you", "good morning"…) count MESSAGES that contain those words. Never call them apologies, fights or mistakes; "sorry" is often sympathy or politeness.
+- Phrase counts ("sorry", "love you", "good morning", laughs…) count MESSAGES that contain those words or a laughing emoji/"lol"/"haha". Say "messages", never "times they sent 😂" or "laughing faces". Never call them apologies, fights or mistakes; "sorry" is often sympathy or politeness.
 - If a number is 0, don't credit anyone with it.
 - Family-friendly: no swearing, nothing sexual, no remarks about looks, weight, money, tribe or religion.
 - Don't start the fortune with an emoji (the slide adds its own label). At most one emoji per line.

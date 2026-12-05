@@ -31,7 +31,7 @@ export const ANGLES = [
 const MEASURES = [
   ["goodMorning", (c) => c.phrases.goodMorning, (n, v) => `${n} sent ${num(v)} messages containing "good morning"`],
   ["goodNight", (c) => c.phrases.goodNight, (n, v) => `${n} sent ${num(v)} messages containing "good night"`],
-  ["laughing", (c) => c.phrases.laughing, (n, v) => `${n} laughed (😂, lol, haha) in ${num(v)} messages`],
+  ["laughing", (c) => c.phrases.laughing, (n, v) => `${n} sent ${num(v)} messages with a laugh in them (a 😂 or 🤣, "lol", "lmao" or "haha"). This counts MESSAGES, not emojis: never say they sent 😂 that many times`],
   ["sorry", (c) => c.phrases.sorry, (n, v) => `${n} sent ${num(v)} messages containing the word "sorry" (any kind: apologies, sympathy, "sorry I'm late")`],
   ["missYou", (c) => c.phrases.missYou, (n, v) => `${n} sent ${num(v)} messages containing "miss you"`],
   ["loveYou", (c) => c.phrases.loveYou, (n, v) => `${n} sent ${num(v)} messages containing "love you"`],
