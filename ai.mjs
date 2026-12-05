@@ -11,7 +11,7 @@
 import { builtInCopy, factsFor, SLIDE_IDS, SLIDE_VOICE, JAB_SLIDES, relationshipById } from "./copy.mjs";
 import { GROUP, TOP3, groupFacts, top3Facts, builtInFor, groupTypeById } from "./copy-more.mjs";
 import { displayName } from "./themes/shared.mjs";
-import { ANGLES, shuffle, bonusFacts, recentLines, rememberLines } from "./variety.mjs";
+import { shuffle, bonusFacts, recentLines, rememberLines } from "./variety.mjs";
 import { planIds, topicFacts, topicBuiltIn } from "./topics.mjs";
 
 // This wrap's own mix of slides: facts + built-in words for exactly those slides, in order
@@ -75,11 +75,20 @@ Rules:
 - Every line must make sense on its own to someone who has never seen the chat. If a joke needs explaining, write a simpler one.
 - Write completely new lines; never reuse the example lines above. Vary your sentence openings across slides.
 
-FRESHNESS (very important): every wrap must feel like nobody else has ever received it.
-- Each slide has an "angle" (e.g. a weather forecast, a recipe, a football commentator). Write that slide's title and fortune THROUGH that angle, in a light touch, still short, still in the slide's voice and still clear to anyone.
-- "bonus" lists extra observations about these people. Use at least 5 of them across different slides, each one at most once, wherever they fit. They are what makes this wrap unique.
-- Have an OPINION. Each fortune should notice something specific, like a contrast or a pattern between two facts, not a general compliment that could fit any chat.
-- Never use these tired lines or ideas: "kept the chat alive", "the heartbeat", "every group needs", "a year well lived", "pure sunshine", "lighting up the chat", "the glue", "more of the same in next year".
+HOW IT SHOULD SOUND (very important): like a warm, sharp friend who just read the numbers and noticed something real about these people. Not a costume, not a performance.
+- Every line is built on ONE specific observation from the facts: a contrast between two people, a pattern, or one surprising detail. Say it plainly, then add the warmth or the wish.
+- Test each line: could it go, unchanged, into a wrap for a different pair or group? If yes, it is too general. Rewrite it around a detail only this chat has.
+- No costumes or formats: no news headlines ("Breaking:", "Reports say", "Sources confirm"), court cases, weather forecasts, recipes, reviews, letters ("Dear…"), toasts, tours or horoscopes. Just talk to them.
+- Emojis are rare: most lines have none, and at most 3 lines in the whole wrap get one. Never end a line with an emoji just to decorate it.
+- "bonus" lists extra observations about these people. Use them where they make a line more specific (each one at most once). They are what makes this wrap unique, but don't force one into a slide where it doesn't fit.
+- Keep it simple: short sentences, everyday words, no puns that need a second read.
+- Openings: no two fortunes in the wrap may start with the same two words. At most ONE line in the whole wrap may start with a time phrase like "Next year", "In 2027", "Expect", "This year" or "Here's to". Fortune-teller lines can predict without announcing the date: "Tolu will keep calling, and Dami will keep picking up." works.
+- The cover sets up the whole wrap, so its fortune must name the most surprising or specific thing in all the facts and bonus (one real detail about these people). Never a general line about "days" or "stories".
+- One clear fact per line is best. If you put two facts in one line, make the link obvious and never let them look like they contradict. Example: "busiest day" (one date) and "busiest weekday" (the day of the week that is busiest overall) are different facts; if you use both, make the difference clear, or just pick one.
+- Too general: "Two ordinary people, one chat, and a superpower for turning any day into a good one."
+- Costume: "Breaking: PERSON_A and PERSON_B still best seats."
+- Just right: "PERSON_A writes the long paragraphs, and PERSON_B reads every single one. That's a good deal for both of you."
+- Never use these tired lines or ideas: "kept the chat alive", "the heartbeat", "every group needs", "a year well lived", "pure sunshine", "lighting up the chat", "the glue", "more of the same in next year", "superpower", "origin story".
 - "avoid" lists lines from OTHER wraps. Don't reuse their ideas, jokes, images or sentence openings.`;
 
 const SPOTLIGHT_RULE = `SHARE THE SPOTLIGHT: many slides have a "spotlight" person. Make that slide's title and fortune celebrate the spotlight person, using only their own facts (spotlightStat). spotlightRank 1 means they lead that slide; 2 or 3 means they don't, so never say they came first: celebrate them honestly (steady, always there, close behind). spotlightRank null means: celebrate them warmly with no number. The goal: across the whole wrap, every person gets their moment, not just the top person.`;
@@ -117,10 +126,9 @@ async function writeWithClaude({ ids, voices: _fixedVoices, jabs, facts, bonus =
     const client = new Anthropic({ timeout: 60_000, maxRetries: 1 });
     const [realNames, codes] = namePairs(names, masks);
     const masked = JSON.parse(swapNames(JSON.stringify({ facts, bonus }), realNames, codes));
-    // A fresh mix for every wrap: random voice and random angle per slide
+    // A fresh mix for every wrap: a random voice per slide (no more "angles"/costumes: they made lines sound templated)
     const voices = Object.fromEntries(ids.map((id) => [id, shuffle(Object.keys(VOICE_GUIDE))[0]]));
-    const angles = shuffle(ANGLES);
-    const slides = ids.map((id, k) => ({ slide: id, jab: jabs.includes(id), voice: `${voices[id]}: ${VOICE_GUIDE[voices[id]]}`, angle: angles[k % angles.length], facts: masked.facts[id] }));
+    const slides = ids.map((id) => ({ slide: id, jab: jabs.includes(id), voice: `${voices[id]}: ${VOICE_GUIDE[voices[id]]}`, facts: masked.facts[id] }));
     const avoid = recentLines().slice(0, 60);
     const schema = {
       type: "object",

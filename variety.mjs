@@ -3,7 +3,7 @@
 // Three tricks:
 // 1. BONUS FACTS: lots of small observations (who says good morning most, who double-texts, who sends the
 //    longest messages…). Each wrap gets a random handful, so each wrap notices different things.
-// 2. ANGLES: every slide is written through a different lens (news headline, weather report, recipe…),
+// 2. ANGLES (SET ASIDE 6 Dec 2026, not used: the costumes made lines sound templated): each slide written through a lens,
 //    shuffled fresh for every wrap.
 // 3. MEMORY: we keep the bot's own last 80 lines (names already swapped for codes, nothing from any chat)
 //    and tell the AI never to repeat those ideas.
