@@ -85,17 +85,18 @@ const say = {
     "📱 *iPhone:* open the chat → tap the name at the top → Export Chat → Without Media → choose WhatsApp → Wrapped 🎁 → Send\n\n" +
     "🤖 *Android:* open the chat → ⋮ (top right) → More → Export chat → Without media → choose WhatsApp → Wrapped 🎁 → Send\n\n" +
     SAFETY,
-  gotIt: (a, b, n, year) =>
-    `Got it! 🎁 ${num(n)} messages between ${a} & ${b} in ${year}.\n\nWho are ${a} & ${b} to each other?\n` +
-    RELATIONSHIPS.map((r, n) => `${n + 1}. ${r.option}`).join("\n") + "\n\nReply with a number.",
-  pickRelation: `Reply with a number from 1 to ${RELATIONSHIPS.length} 🙂`,
-  whoIs: (role, a, b) => `Which one is the ${role}?\n1. ${a}\n2. ${b}\n\nReply 1 or 2.`,
+  gotIt: (a, b, n, year) => `Got it! 🎁 ${num(n)} messages between ${a} & ${b} in ${year}.\n\nWho are ${a} & ${b} to each other? Tap below 👇`,
+  pickRelation: "Tap *Choose* below and pick one 🙂",
+  relationRows: RELATIONSHIPS.map((r, n) => ({ id: `rel:${n + 1}`, title: r.option })),
+  whoIs: (role) => `Which one is the ${role}? Tap below 👇`,
+  whoButtons: (a, b) => [a, b].map((name, n) => ({ id: `par:${n + 1}`, title: [...name].slice(0, 20).join("") })),
   style: "Lovely 💛 How should I wrap it?\n\n💌 *Postcards*: sweet\n🕵🏾‍♀️ *Evidence*: cheeky\n\nTap one 👇 Then give me about a minute ⏳",
   styleButtons: [
     { id: "1", title: "💌 Postcards" },
     { id: "2", title: "🕵🏾‍♀️ Evidence" },
   ],
-  done: () => `That's your year, wrapped 🎁 Post them on your Status 💚\n\n🗑️ Your chat and slides were deleted by ${lagosTime()} (Lagos time). Nothing was saved.`,
+  done: () => `That's your year, wrapped 🎁 Post them on your Status 💚\n\n🗑️ Your chat was deleted by ${lagosTime()} (Lagos time). Nothing was saved, and these slides leave WhatsApp's servers within the hour.`,
+  queue: (ahead) => `⏳ Lots of people are wrapping right now! You're number ${ahead + 1} in line. Your slides will come as soon as it's your turn.`,
   limit: () => {
     const next = new Date(); next.setUTCMonth(next.getUTCMonth() + 1, 1);
     return `This month's free wraps are finished 🥲 WhatsApp only gives me a limited number of free messages each month.\n\nCome back from *1 ${next.toLocaleString("en-GB", { month: "long", timeZone: "UTC" })}* and I'll wrap your chat 🎁`;
@@ -103,10 +104,9 @@ const say = {
   pick: "Tap 💌 Postcards or 🕵🏾‍♀️ Evidence 👇",
   wrongFile: "Hmm, that doesn't look like a WhatsApp chat 🤔\n\n📱 iPhone: tap the name at the top → Export Chat → Without Media\n🤖 Android: ⋮ → More → Export chat → Without media\n\nThen share it here.",
   tooSmall: "That chat is a bit too short to wrap 😅 Try one with at least 50 messages.",
-  groupGot: (name, members, n, year) =>
-    `Got it! 🎁 ${num(n)} messages from ${members} people in "${name}" in ${year}.\n\nWhat kind of group is it?\n` +
-    GROUP_TYPES.map((t, n) => `${n + 1}. ${t.option}`).join("\n") + "\n\nReply with a number.",
-  pickGroupType: `Reply with a number from 1 to ${GROUP_TYPES.length} 🙂`,
+  groupGot: (name, members, n, year) => `Got it! 🎁 ${num(n)} messages from ${members} people in "${name}" in ${year}.\n\nWhat kind of group is it? Tap below 👇`,
+  pickGroupType: "Tap *Choose* below and pick one 🙂",
+  groupRows: GROUP_TYPES.map((t, n) => ({ id: `grp:${n + 1}`, title: t.option })),
   top3Start: "🏆 Your Top 3!\n\nSend me your chats with your 3 favourite people, one after the other (one-to-one chats, not groups).\n\nSame steps as always:\n📱 iPhone: tap the name at the top → Export Chat → Without Media\n🤖 Android: ⋮ → More → Export chat → Without media\n\n" + SAFETY,
   top3Got: (n) => `Got chat ${n} of 3 ✅` + (n === 1 ? "\n\nSend the next one 👀" : n === 2 ? "\n\nSend the 3rd one, or reply DONE to wrap with 2." : ""),
   top3NeedMore: "Send me at least 2 chats first, then reply DONE 🙂",
@@ -128,24 +128,48 @@ function askStyle(from, job) {
   return phone.sendButtons(from, say.style, say.styleButtons);
 }
 
+// ONE wrap is drawn at a time for everyone (the free server has little memory). Others wait their turn.
+let wrapLine = Promise.resolve();
+let wrapsInLine = 0; // being drawn + waiting
+const cancelledAt = new Map(); // phone number → when they texted "delete" (stops a wrap that's waiting or being drawn)
+
 // Write the words, draw the slides, send them in order, then delete them
 async function sendWrap(from, writeWords, data, themeName, messageId) {
+  const startedAt = Date.now();
+  const stopped = () => (cancelledAt.get(from) || 0) >= startedAt;
   // No "wrapping…" message (every message counts against the free 1,000 a month): show "typing…" instead, every 20s
   const typing = setInterval(() => phone.showTyping(messageId), 20000);
   phone.showTyping(messageId);
+  const ahead = wrapsInLine++;
+  if (ahead > 0) await phone.sendText(from, say.queue(ahead)).catch(() => {});
+  const myTurn = wrapLine;
+  let done;
+  wrapLine = new Promise((r) => (done = r)); // the next person waits for this
+  const folder = `out/bot/${Date.now()}-${Math.random().toString(36).slice(2)}`;
   try {
-    const folder = `out/bot/${Date.now()}`;
+    await myTurn;
+    if (stopped()) return console.log("🛑 Wrap cancelled (they texted delete)");
     const { copy, source } = await writeWords(); // the words (AI, or built-in if AI is off)
     console.log(`🎨 Making ${themeName} pictures… words: ${source}`);
     const pictures = await makePictures(data, themeName, folder, copy);
+    if (stopped()) return console.log("🛑 Wrap cancelled (they texted delete)");
     const uploaded = await inBatches(pictures, 4, (picture) => phone.uploadImage(picture)); // 4 uploads at a time
     rmSync(folder, { recursive: true, force: true }); // uploaded, so delete our copies now
+    done(); // the slides are made: let the next person's wrap start while we send these
     clearInterval(typing);
     // Send them in order. The "done" words ride on the last slide as its caption (saves a message)
-    for (const [n, id] of uploaded.entries()) await phone.sendImage(from, id, n === uploaded.length - 1 ? say.done() : undefined);
+    for (const [n, id] of uploaded.entries()) {
+      if (stopped()) break;
+      await phone.sendImage(from, id, n === uploaded.length - 1 ? say.done() : undefined);
+    }
+    // After an hour (time to reach their phone), remove the slides from Meta's servers too
+    setTimeout(() => uploaded.forEach((id) => phone.deleteMedia(id)), 60 * 60 * 1000);
     console.log(`✓ Sent ${pictures.length} pictures`);
   } finally {
     clearInterval(typing);
+    rmSync(folder, { recursive: true, force: true }); // clean up even if something failed
+    wrapsInLine--;
+    done();
   }
 }
 
@@ -154,7 +178,9 @@ async function sendWrap(from, writeWords, data, themeName, messageId) {
 const waiting = new Map(); // phone number → { wrap, at }
 const forgetOld = () => {
   for (const [who, w] of waiting) if (Date.now() - w.at > 30 * 60 * 1000) waiting.delete(who);
+  for (const [who, at] of cancelledAt) if (Date.now() - at > 60 * 60 * 1000) cancelledAt.delete(who);
 };
+setInterval(forgetOld, 60 * 1000); // check every minute, even when nobody is messaging
 
 // Read the text out of a .txt or an iPhone .zip export
 function readChatFile(path, filename = "") {
@@ -218,7 +244,7 @@ async function handle(message) {
       // Collecting chats for Your Top 3
       const w = waiting.get(from);
       if (w?.step === "top3") {
-        if (wrap.people.length > 2) return phone.sendText(from, say.top3NoGroups);
+        if (wrap.isGroup) return phone.sendText(from, say.top3NoGroups);
         w.wraps.push(wrap);
         w.at = Date.now();
         const top = buildTop3(w.wraps);
@@ -229,14 +255,14 @@ async function handle(message) {
       }
 
       // A group chat
-      if (wrap.people.length > 2) {
+      if (wrap.isGroup) {
         waiting.set(from, { wrap, at: Date.now(), step: "grouptype" });
-        return phone.sendText(from, say.groupGot(wrap.groupName || "your group", wrap.people.length, wrap.totals.messages, wrap.year));
+        return phone.sendList(from, say.groupGot(wrap.groupName || "your group", wrap.people.length, wrap.totals.messages, wrap.year), "Choose", say.groupRows);
       }
 
       waiting.set(from, { wrap, at: Date.now(), step: "relationship" });
       const [a, b] = wrap.people.map(displayName);
-      return phone.sendText(from, say.gotIt(a, b, wrap.totals.messages, wrap.year));
+      return phone.sendList(from, say.gotIt(a, b, wrap.totals.messages, wrap.year), "Choose", say.relationRows);
     } catch (err) {
       console.log("❌ Could not read chat:", err.message);
       return phone.sendText(from, say.wrongFile);
@@ -246,14 +272,11 @@ async function handle(message) {
   }
 
   // A tapped button counts as typing its id ("1", "2", "pair", "group", "top3")
+  const tapped = message.interactive?.button_reply?.id || message.interactive?.list_reply?.id || "";
   const text = message.type === "text" ? message.text.body.trim().toLowerCase()
-    : message.type === "interactive" ? (message.interactive?.button_reply?.id || "") : "";
+    : message.type === "interactive" ? tapped : "";
+  const choice = text.replace(/^(rel|grp|par):/, ""); // "rel:3" → "3" (typing 3 still works too)
 
-  // 2. They asked us to forget them
-  if (text === "delete") {
-    waiting.delete(from);
-    return phone.sendText(from, say.deleted);
-  }
 
   // 2b. Your Top 3
   if (text === "top 3" || text === "top3" || text === "top three") {
@@ -275,8 +298,8 @@ async function handle(message) {
 
   // 2c. Group chat: what kind of group?
   if (waiting.get(from)?.step === "grouptype") {
-    const type = GROUP_TYPES[Number(text) - 1];
-    if (!type) return phone.sendText(from, say.pickGroupType);
+    const type = GROUP_TYPES[Number(choice) - 1];
+    if (!type) return phone.sendList(from, say.pickGroupType, "Choose", say.groupRows);
     const { wrap } = waiting.get(from);
     wrap.groupType = type.id;
     return askStyle(from, { kind: "group", data: wrap });
@@ -284,15 +307,15 @@ async function handle(message) {
 
   // 3. They're telling us who the two people are
   if (waiting.get(from)?.step === "relationship") {
-    const choice = RELATIONSHIPS[Number(text) - 1];
-    if (!choice) return phone.sendText(from, say.pickRelation);
+    const rel = RELATIONSHIPS[Number(choice) - 1];
+    if (!rel) return phone.sendList(from, say.pickRelation, "Choose", say.relationRows);
     const w = waiting.get(from);
-    w.wrap.relationship = choice.id;
-    if (choice.askWho) {
+    w.wrap.relationship = rel.id;
+    if (rel.askWho) {
       w.step = "parent";
-      w.role = choice.askWho;
+      w.role = rel.askWho;
       const [a, b] = w.wrap.people.map(displayName);
-      return phone.sendText(from, say.whoIs(choice.askWho, a, b));
+      return phone.sendButtons(from, say.whoIs(rel.askWho), say.whoButtons(a, b));
     }
     return nextQuestion(from, w);
   }
@@ -301,8 +324,8 @@ async function handle(message) {
   if (waiting.get(from)?.step === "parent") {
     const w = waiting.get(from);
     const names = w.wrap.people.map(displayName);
-    const parent = names[Number(text) - 1];
-    if (!parent) return phone.sendText(from, say.whoIs(w.role, ...names));
+    const parent = names[Number(choice) - 1];
+    if (!parent) return phone.sendButtons(from, say.whoIs(w.role), say.whoButtons(...names));
     w.wrap.parent = parent;
     return nextQuestion(from, w);
   }
@@ -347,8 +370,19 @@ createServer(async (req, res) => {
     }
     res.writeHead(200).end();
     try {
-      const messages = JSON.parse(rawBody).entry?.[0]?.changes?.[0]?.value?.messages || [];
+      // Meta can bundle several messages (even from different people) into one delivery: read them all
+      const body = JSON.parse(rawBody);
+      const messages = (body.entry || []).flatMap((e) => (e.changes || []).flatMap((c) => c.value?.messages || []));
       for (const m of messages) {
+        // "delete" jumps the queue: forget them now and stop any wrap of theirs that's waiting or being drawn
+        if (m.type === "text" && m.text?.body?.trim().toLowerCase() === "delete") {
+          if (seen.has(m.id)) continue;
+          seen.add(m.id);
+          waiting.delete(m.from);
+          cancelledAt.set(m.from, Date.now());
+          phone.sendText(m.from, say.deleted).catch(() => {});
+          continue;
+        }
         inLine(m.from, () => handle(m)).catch(async (err) => {
           console.log("❌ Something broke:", err.message);
           await phone.sendText(m.from, say.oops).catch(() => {});

@@ -41,7 +41,7 @@ const now = () => new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minu
 
 // The user's side: show what they sent
 export function logIncoming(message) {
-  const text = message.type === "text" ? message.text.body : message.type === "interactive" ? `👆 ${message.interactive.button_reply.title}` : `📄 ${message.document?.filename || message.type}`;
+  const text = message.type === "text" ? message.text.body : message.type === "interactive" ? `👆 ${(message.interactive.button_reply || message.interactive.list_reply).title}` : `📄 ${message.document?.filename || message.type}`;
   thread.push({ fromBot: false, text, time: now() });
   save();
 }
@@ -52,6 +52,12 @@ export async function sendText(to, text) {
   thread.push({ fromBot: true, text, time: now() });
   save();
 }
+
+// Pretend list message: shown as numbered [choices]
+export async function sendList(to, text, button, rows) {
+  return sendText(to, text + "\n\n" + rows.map((r) => `[ ${r.title} ]`).join("\n"));
+}
+export async function deleteMedia() {}
 
 // Pretend counter + typing (offline): count what we "send"
 let sent = 0;

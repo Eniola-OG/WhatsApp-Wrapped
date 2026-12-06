@@ -116,7 +116,11 @@ export function computeStats(allMessages, nameHint = null) {
   const senders = new Set(allMessages.filter((m) => m.type !== "system").map((m) => m.sender));
   const groupLine = allMessages.find((m) => m.type === "system" && /end-to-end encrypted/.test(m.text));
   // Backup: the export's file name, e.g. "WhatsApp Chat - Petite 3.zip"
-  const groupName = senders.size > 2 ? (groupLine?.sender || nameHint) : null;
+  // A group even if only 2 people talked this year: iPhone writes group events as messages FROM the group's name
+  // (so there are 3+ senders); Android writes them as nameless lines like "Tolu added Dami" or "You created group".
+  const groupEvents = /created group|added|joined using|changed the subject|changed this group|changed the group|left$|removed|changed to admin/;
+  const isGroup = senders.size > 2 || allMessages.some((m) => m.type === "system" && groupEvents.test(m.text));
+  const groupName = isGroup ? (senders.size > 2 ? groupLine?.sender : null) || nameHint || null : null;
   const real = messages.filter((m) => m.type !== "system" && m.type !== "disappearing" && m.sender !== groupName);
   const people = [...new Set(real.map((m) => m.sender))];
   const chat = real.filter((m) => m.type === "text" || m.type === "media" || m.type === "deleted");
@@ -236,6 +240,7 @@ export function computeStats(allMessages, nameHint = null) {
   return {
     year,
     groupName,
+    isGroup,
     people,
     first: { sender: chat[0].sender, date: chat[0].date }, // who sent the very first message (never WHAT it said)
     range: { from: real[0].date, to: real[real.length - 1].date, totalDays, daysTalked, longestStreak: bestStreak },

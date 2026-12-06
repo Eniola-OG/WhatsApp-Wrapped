@@ -38,6 +38,20 @@ export async function sendButtons(to, text, buttons) {
   });
 }
 
+// A tap-a-list message (up to 10 choices, still ONE message). rows = [{ id, title }] (title: 24 characters max)
+export async function sendList(to, text, button, rows) {
+  await send(to, {
+    type: "interactive",
+    interactive: { type: "list", body: { text }, action: { button, sections: [{ title: "Choose one", rows }] } },
+  });
+}
+
+// Remove a picture/file from Meta's servers (they'd otherwise keep it for up to 30 days)
+export async function deleteMedia(id) {
+  const res = await fetch(`${GRAPH}/${id}?phone_number_id=${PHONE_NUMBER_ID}`, { method: "DELETE", headers: auth }).catch(() => null);
+  if (!res?.ok) console.log("⚠️ Couldn't remove a file from Meta (it expires by itself within 30 days)");
+}
+
 // Step 1: upload a picture to WhatsApp. Gives back its id. (Can do several at once.)
 export async function uploadImage(file) {
   const form = new FormData();
@@ -93,5 +107,6 @@ export async function getFile(document) {
   if (!res.ok) throw new Error(`Download failed ${res.status}`);
   const path = join(tmpdir(), `wrapped-${randomUUID()}-${basename(document.filename || "chat")}`);
   writeFileSync(path, Buffer.from(await res.arrayBuffer()));
+  deleteMedia(document.id); // we have our copy: ask Meta to drop theirs too
   return { path, temporary: true };
 }

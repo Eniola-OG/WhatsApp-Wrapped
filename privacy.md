@@ -33,8 +33,8 @@ Your chat includes messages from other people. Please only send chats you're com
 
 ## How long we keep things
 
-- Chat file: deleted within minutes, right after your pictures are made.
-- Pictures: deleted after they are sent to you.
+- Chat file: deleted within minutes, right after your pictures are made. We also ask WhatsApp/Meta to remove its copy as soon as we have downloaded it.
+- Pictures: our copies are deleted as soon as they are sent to you. The copies WhatsApp/Meta holds to deliver them are removed about an hour later.
 - Your phone number: only kept by WhatsApp/Meta as part of your conversation with Wrapped. We don't keep a list of users.
 
 ## Deleting your data
